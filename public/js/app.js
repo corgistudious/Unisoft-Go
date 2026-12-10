@@ -1,4 +1,4 @@
-import { createI18n, t, lang, onLocaleChange, LOCALES } from './i18n.js';
+import { loadStrings, t } from './i18n.js';
 import { html, raw, ic, api, modal, toast, errorText, setReauthHandler, field, esc } from './ui.js';
 import * as pub from './pages/public.js';
 import * as acct from './pages/account.js';
@@ -23,6 +23,7 @@ const ROUTES = [
   [/^\/help\/?$/, pub.help, 'help'],
   [/^\/help\/([a-z0-9-]+)\/?$/, pub.helpArticle, 'help'],
   [/^\/faq\/?$/, pub.faq, 'help'],
+  [/^\/support\/?$/, pub.support, 'help'],
   [/^\/(about|contact|privacy|terms|data-deletion)\/?$/, pub.staticPage, ''],
   [/^\/register\/?$/, acct.register, 'account'],
   [/^\/login\/?$/, acct.login, 'account'],
@@ -124,8 +125,6 @@ function renderAdminChrome() {
   document.getElementById('site-header').innerHTML = html`<div class="header-inner container wide">
     <a class="brand" href="/" data-link aria-label="${t('nav.admin')}">${LOGO()}<span class="admin-chip">${ic('shield', { size: 14 })} Admin</span></a>
     <div class="header-actions">
-      <div class="lang-switch" role="group" aria-label="${t('common.language')}">${ic('globe', { size: 17 })}
-        ${LOCALES.map((l) => html`<button type="button" data-lang="${l}" class="${lang() === l ? 'on' : ''}" aria-pressed="${lang() === l}">${l.toUpperCase()}</button>`)}</div>
       <a class="btn btn-ghost btn-sm hide-sm" href="${state.site.public_url}" target="_blank" rel="noopener">${ic('external', { size: 16 })} ${t('admin.view_site')}</a>
       <button type="button" class="icon-btn" data-theme-toggle aria-label="${dark ? t('common.light_mode') : t('common.dark_mode')}">${ic(dark ? 'sun' : 'moon')}</button>
       ${u ? html`<button type="button" class="icon-btn icon-btn-solid" data-logout aria-label="${t('nav.logout')}" title="${t('nav.logout')}">${ic('logout')}</button>` : ''}
@@ -145,10 +144,6 @@ function renderChrome() {
       ${NAV_DESKTOP.map(([href, key]) => html`<a href="${href}" data-link class="${isActive(href) ? 'active' : ''}" ${raw(isActive(href) ? 'aria-current="page"' : '')}>${t(key)}</a>`)}
     </nav>
     <div class="header-actions">
-      <div class="lang-switch" role="group" aria-label="${t('common.language')}">
-        ${ic('globe', { size: 17 })}
-        ${LOCALES.map((l) => html`<button type="button" data-lang="${l}" class="${lang() === l ? 'on' : ''}" aria-pressed="${lang() === l}">${l.toUpperCase()}</button>`)}
-      </div>
       <button type="button" class="icon-btn" data-search aria-label="${t('common.search')}">${ic('search')}</button>
       <button type="button" class="icon-btn hide-xs" data-theme-toggle aria-label="${dark ? t('common.light_mode') : t('common.dark_mode')}">${ic(dark ? 'sun' : 'moon')}</button>
       <button type="button" class="icon-btn icon-btn-solid" data-drawer aria-label="${t('nav.menu')}" aria-expanded="false" aria-controls="drawer">${ic(state.user ? 'user' : 'menu')}</button>
@@ -164,28 +159,38 @@ function renderChrome() {
   document.getElementById('drawer').innerHTML = drawer();
 }
 
+const SOCIAL = [['fanpage_url', 'facebook', 'Facebook'], ['social_youtube', 'youtube', 'YouTube'], ['social_x', 'xLogo', 'X'],
+  ['social_discord', 'discord', 'Discord'], ['social_tiktok', 'tiktok', 'TikTok'], ['social_instagram', 'instagram', 'Instagram']];
+
 function footer() {
   const s = state.settings;
-  const group = (title, links) => html`<div class="foot-group"><h3>${title}</h3><ul>${links.map(([h, k]) => html`<li><a href="${h}" data-link>${t(k)}</a></li>`)}</ul></div>`;
+  const group = (title, links) => html`<nav class="foot-group" aria-label="${title}"><h3>${title}</h3><ul>${links.map(([h, k]) => html`<li><a href="${h}" data-link>${t(k)}</a></li>`)}</ul></nav>`;
+  const socials = SOCIAL.filter(([k]) => s[k]);
   return html`<div class="foot-glow" aria-hidden="true"></div><div class="container foot">
-    <a class="brand foot-brand" href="/" data-link aria-label="${t('nav.home_aria')}">${LOGO()}</a>
-    <div class="play-note"><span class="badge-box">${ic('heart', { size: 22 })}</span><p>${t('footer.play_note')}</p></div>
-    <div class="foot-grid">
-      ${group(t('footer.explore'), [['/games', 'nav.games'], ['/news', 'nav.news'], ['/events', 'nav.events'], ['/giftcodes', 'nav.giftcodes']])}
-      ${group(t('footer.support'), [['/help', 'nav.help'], ['/faq', 'nav.faq'], ['/account/tickets', 'nav.tickets'], ['/contact', 'nav.contact']])}
-      ${group(t('footer.policies'), [['/terms', 'nav.terms'], ['/privacy', 'nav.privacy'], ['/data-deletion', 'nav.data_deletion']])}
-      ${group(t('footer.company'), [['/about', 'nav.about'], ['/contact', 'nav.contact']])}
+    <div class="foot-top">
+      <section class="foot-about" aria-label="${t('footer.about_title')}">
+        <a class="brand foot-brand" href="/" data-link aria-label="${t('nav.home_aria')}">${LOGO()}</a>
+        <div class="foot-copy">
+          <h3>${t('footer.about_title')}</h3>
+          <p>${t('footer.about_text')}</p>
+        </div>
+        <div class="foot-copy foot-play">
+          <h3><span class="foot-ico">${ic('heart', { size: 16 })}</span>${t('footer.play_title')}</h3>
+          <p>${t('footer.play_text')}</p>
+        </div>
+      </section>
+      <div class="foot-links">
+        ${group(t('footer.explore'), [['/games', 'nav.games'], ['/news', 'nav.news'], ['/events', 'nav.events'], ['/giftcodes', 'nav.giftcodes']])}
+        ${group(t('footer.support'), [['/help', 'nav.help'], ['/support', 'nav.support'], ['/faq', 'nav.faq'], ['/contact', 'nav.contact']])}
+        ${group(t('footer.legal'), [['/privacy', 'nav.privacy'], ['/terms', 'nav.terms'], ['/data-deletion', 'nav.data_deletion'], ['/about', 'nav.about']])}
+        ${socials.length || s.contact_email ? html`<div class="foot-group"><h3>${t('footer.follow')}</h3><ul>
+          ${socials.map(([k, icon, name]) => html`<li><a href="${s[k]}" target="_blank" rel="noopener noreferrer">${ic(icon, { size: 16 })} ${name}</a></li>`)}
+          ${s.contact_email ? html`<li><a href="mailto:${s.contact_email}">${ic('mail', { size: 16 })} ${s.contact_email}</a></li>` : ''}
+        </ul></div>` : ''}
+      </div>
     </div>
-    <div class="foot-company">
-      <h3>${s.company_name || 'UniSoftGo'}</h3>
-      <p>${t('footer.publisher_line')}</p>
-      ${s.company_address ? html`<p>${t('footer.address')}: ${s.company_address}</p>` : ''}
-      ${s.contact_email ? html`<p>${t('footer.email')}: <a href="mailto:${s.contact_email}">${s.contact_email}</a></p>` : ''}
-      ${s.fanpage_url ? html`<p><a href="${s.fanpage_url}" target="_blank" rel="noopener noreferrer">${ic('facebook', { size: 16 })} ${t('footer.fanpage')}</a></p>` : ''}
-    </div>
-  </div>
-  <div class="foot-bottom"><p>© ${new Date().getFullYear()} UniSoftGo. ${t('footer.rights')}</p>
-    <p class="foot-mini"><a href="/terms" data-link>${t('footer.terms_short')}</a><a href="/privacy" data-link>${t('footer.privacy_short')}</a></p></div>`;
+    <div class="foot-bottom"><p>${t('footer.copyright')}</p></div>
+  </div>`;
 }
 
 function drawer() {
@@ -201,7 +206,7 @@ function drawer() {
       ${u ? html`<p class="drawer-label">${t('nav.my_account')}</p>${link('/account', 'user', 'nav.account_overview')}${link('/account/security', 'shield', 'nav.security')}${link('/account/tickets', 'ticket', 'nav.tickets')}${link('/account/settings', 'settings', 'nav.settings')}
         ${u.role ? html`<a href="${state.site.mode === 'all' ? '/admin' : state.site.admin_url}" ${raw(state.site.mode === 'all' ? 'data-link' : 'target="_blank" rel="noopener"')} class="drawer-link">${ic('dashboard', { size: 20 })}<span>${t('nav.admin')}</span>${ic('external', { size: 16, cls: 'chev' })}</a>` : ''}` : ''}
       <p class="drawer-label">${t('nav.explore')}</p>
-      ${link('/events', 'calendar', 'nav.events')}${link('/giftcodes', 'gift', 'nav.giftcodes')}${link('/help', 'lifebuoy', 'nav.help')}${link('/faq', 'help', 'nav.faq')}
+      ${link('/events', 'calendar', 'nav.events')}${link('/giftcodes', 'gift', 'nav.giftcodes')}${link('/help', 'lifebuoy', 'nav.help')}${link('/support', 'ticket', 'nav.support')}${link('/faq', 'help', 'nav.faq')}
       <p class="drawer-label">${t('nav.company')}</p>
       ${link('/about', 'info', 'nav.about')}${link('/contact', 'mail', 'nav.contact')}
     </nav>
@@ -244,7 +249,7 @@ async function openSearch() {
           const [g, h] = await Promise.all([api(`games?q=${encodeURIComponent(q)}&per=6`), api(`help?q=${encodeURIComponent(q)}`)]);
           const items = [
             ...g.items.map((x) => html`<a class="result" href="/games/${x.slug}" data-link>${ic('gamepad', { size: 18 })}<span>${x.title}</span></a>`),
-            ...h.items.slice(0, 6).map((x) => html`<a class="result" href="/help/${x.slug}" data-link>${ic('help', { size: 18 })}<span>${lang() === 'vi' && x.title_vi ? x.title_vi : x.title_en}</span></a>`),
+            ...h.items.slice(0, 6).map((x) => html`<a class="result" href="/help/${x.slug}" data-link>${ic('help', { size: 18 })}<span>${x.title_en}</span></a>`),
           ];
           out.innerHTML = items.length ? html`${items}` : html`<p class="muted">${t('search.none')}</p>`;
         } catch (e) { out.innerHTML = html`<p class="muted">${errorText(e)}</p>`; }
@@ -307,15 +312,13 @@ function toggleTheme() {
 }
 
 // ───────────── Global events ─────────────
-function wireGlobal(i18n) {
+function wireGlobal() {
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[data-link]');
     if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && a.target !== '_blank') {
       const url = new URL(a.href, location.origin);
       if (url.origin === location.origin) { e.preventDefault(); if (url.pathname + url.search !== location.pathname + location.search) navigate(url.pathname + url.search); else closeDrawer(); return; }
     }
-    const langBtn = e.target.closest('[data-lang]');
-    if (langBtn) { i18n.setLocale(langBtn.dataset.lang); return; }
     if (e.target.closest('[data-theme-toggle]')) { toggleTheme(); return; }
     if (e.target.closest('[data-search]')) { openSearch(); return; }
     if (e.target.closest('[data-drawer]')) { openDrawer(); return; }
@@ -333,18 +336,12 @@ function wireGlobal(i18n) {
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
   window.addEventListener('popstate', render);
-  onLocaleChange(() => render());
 }
 
 async function boot() {
   initTheme();
-  const i18n = createI18n({
-    storage: window.localStorage,
-    doc: document,
-    load: async (l) => (await fetch(`/locales/${l}.json`, { cache: 'force-cache' })).json(),
-  });
-  await i18n.init();
-  wireGlobal(i18n);
+  await loadStrings(async () => (await fetch('/locales/en.json')).json());
+  wireGlobal();
   const [, settings] = await Promise.all([refreshUser(), api('settings').catch(() => ({ settings: {} }))]);
   state.settings = settings.settings || {};
   if (settings.site) state.site = settings.site;

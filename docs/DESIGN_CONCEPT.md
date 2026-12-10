@@ -26,8 +26,7 @@ layout reference**. When implementing:
 - Left: logo (icon + wordmark). → UniSoftGo official "U + play triangle" logo.
 - Right: three circular outlined icon buttons, equal size (~44 px): **Search**, **Theme toggle
   (moon/sun)**, **Account (user icon, filled light background)**.
-- Add (per spec §5): EN/VI globe language selector — compact pill placed before Search
-  (on mobile it may live in the secondary menu if space is tight).
+- V6: English only — no language selector.
 - White/frosted background, thin bottom border.
 
 ### 2. Hero featured-game banner — `1.jpg`
@@ -66,8 +65,10 @@ layout reference**. When implementing:
 
 ### 7. Footer — `4.jpg`, `5.jpg`
 - Top gradient hairline; deep navy background (`#071428`).
-- Logo, then a bordered rounded box with **"18+" white badge** + health notice text
-  (EN: "Playing more than 180 minutes a day is harmful to your health." / VI original).
+- V6 replaces the concept's footer copy: logo, then **About UniSoftGo** and **Play Responsibly**
+  with the exact Owner-supplied text; links to Privacy, Terms, Contact, Help Center, Support;
+  optional social links; `© 2026 UniSoftGo. All rights reserved.` Light palette in Light Mode,
+  deep navy in Dark Mode.
 - 2-column link groups with uppercase headings:
   EXPLORE (Games, News, Gift Codes) · SUPPORT (Help Center, FAQ, Contact) ·
   POLICIES (Terms of Service, Privacy Policy, Data Deletion) · COMPANY (About, Partnership, Contact).

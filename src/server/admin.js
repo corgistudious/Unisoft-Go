@@ -169,12 +169,21 @@ export async function listAudit({ env, auth, url }) {
   return json({ items: results, page, per });
 }
 
-const SETTING_KEYS = ['fanpage_url', 'contact_email', 'company_name', 'company_location', 'company_address', 'maintenance_notice_en', 'maintenance_notice_vi'];
+// Optional official social links: each must be https on the platform's own domain (no look-alike or shortener links).
+export const SOCIAL_HOSTS = {
+  social_youtube: /(^|\.)youtube\.com$/,
+  social_x: /(^|\.)(x|twitter)\.com$/,
+  social_discord: /(^|\.)(discord\.gg|discord\.com)$/,
+  social_tiktok: /(^|\.)tiktok\.com$/,
+  social_instagram: /(^|\.)instagram\.com$/,
+};
+const SETTING_KEYS = ['fanpage_url', 'contact_email', 'company_name', 'company_location', 'company_address', 'maintenance_notice_en', ...Object.keys(SOCIAL_HOSTS)];
 
 export async function getSettings({ env, auth }) {
   requireRole(auth, 'admin');
   const { results } = await env.DB.prepare('SELECT key, value, updated_at FROM site_settings').all();
-  return json({ settings: Object.fromEntries(results.map((r) => [r.key, r.value])), editable: hasRole(auth, 'owner') });
+  const settings = Object.fromEntries(results.filter((r) => SETTING_KEYS.includes(r.key)).map((r) => [r.key, r.value]));
+  return json({ settings, editable: hasRole(auth, 'owner') });
 }
 
 export async function saveSettings({ request, env, auth }) {
@@ -188,6 +197,11 @@ export async function saveSettings({ request, env, auth }) {
     if (key === 'fanpage_url' && value) {
       let u; try { u = new URL(value); } catch { fail(400, 'invalid_url', { field: key }); }
       if (u.protocol !== 'https:' || !/(^|\.)facebook\.com$|(^|\.)fb\.com$/.test(u.hostname)) fail(400, 'invalid_url', { field: key });
+      value = u.toString();
+    }
+    if (SOCIAL_HOSTS[key] && value) {
+      let u; try { u = new URL(value); } catch { fail(400, 'invalid_url', { field: key }); }
+      if (u.protocol !== 'https:' || !SOCIAL_HOSTS[key].test(u.hostname)) fail(400, 'invalid_url', { field: key });
       value = u.toString();
     }
     if (key === 'contact_email' && value && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value)) fail(400, 'invalid_field', { field: key });

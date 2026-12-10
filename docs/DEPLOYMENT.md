@@ -13,6 +13,10 @@ Put the printed `database_id` into `wrangler.toml` (replace `REPLACE_WITH_YOUR_D
 ```bash
 npx wrangler d1 migrations apply unisoftgo --remote
 ```
+This applies `0001_initial`, `0002_help_content` and `0003_english_only_v6` (additive only: new columns, categories and settings; nothing is dropped). Back up first if the database already holds real data:
+```bash
+npx wrangler d1 export unisoftgo --remote --output=backup-before-migrate.sql
+```
 Never run `seed/dev_sample.sql` against the remote database.
 
 ## 3. Create the Pages project

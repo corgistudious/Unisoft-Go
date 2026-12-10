@@ -31,7 +31,8 @@
     "contact": "Contact",
     "terms": "Terms of Service",
     "privacy": "Privacy Policy",
-    "data_deletion": "Data deletion"
+    "data_deletion": "Data deletion",
+    "support": "Support"
   },
   "common": {
     "close": "Close",
@@ -48,7 +49,6 @@
     "new": "NEW",
     "view_all": "View all",
     "search": "Search",
-    "language": "Language",
     "light_mode": "Light mode",
     "dark_mode": "Dark mode",
     "copied": "Copied!",
@@ -58,8 +58,7 @@
     "pagination": "Pagination",
     "prev": "Previous",
     "next": "Next",
-    "page_of": "Page {page} of {pages}",
-    "vi_fallback": "Vietnamese version not available — showing the English original."
+    "page_of": "Page {page} of {pages}"
   },
   "home": {
     "hero_eyebrow": "U.S. game publisher",
@@ -135,7 +134,8 @@
     "how_to": "How to take part",
     "rules": "Rules",
     "rewards": "Rewards",
-    "disclaimer": "Rewards are announced by the game team and delivered inside the game."
+    "disclaimer": "Rewards are announced by the game team and delivered inside the game.",
+    "all_types": "All types"
   },
   "giftcodes": {
     "lead": "Shared gift codes published by the official UniSoftGo team. Copy a code, then redeem it inside the matching game.",
@@ -168,18 +168,17 @@
     "none": "Nothing found."
   },
   "footer": {
-    "play_note": "Play responsibly. Take regular breaks — playing more than 180 minutes a day can affect your health.",
+    "about_title": "About UniSoftGo",
+    "about_text": "UniSoftGo is a game publisher based in the United States 🇺🇸. We believe games are a simple way to bring people joy, help them relax, and create memorable moments. Our goal is to share enjoyable gaming experiences with players around the world.",
+    "play_title": "Play Responsibly",
+    "play_text": "Games are meant to be enjoyed, but taking care of yourself matters just as much. We encourage everyone to play in moderation, take regular breaks, and make time for the things that matter outside the game.",
     "explore": "Explore",
     "support": "Support",
-    "policies": "Policies",
-    "company": "Company",
-    "publisher_line": "Video game publisher based in the United States 🇺🇸",
-    "address": "Address",
-    "email": "Support email",
-    "fanpage": "Official Fanpage",
-    "rights": "All rights reserved.",
-    "terms_short": "Terms",
-    "privacy_short": "Privacy"
+    "legal": "Legal",
+    "follow": "Follow us",
+    "email": "Email",
+    "fanpage": "Facebook",
+    "copyright": "© 2026 UniSoftGo. All rights reserved."
   },
   "auth": {
     "register_title": "Create your UniSoftGo account",
@@ -390,7 +389,6 @@
     "deleted": "Deleted",
     "giftcode_rule": "Only paste codes that already exist in the game's own admin tool. This site never creates, validates or redeems codes. Don't publish batches of single-use codes.",
     "hint_lines": "One https:// URL per line.",
-    "hint_vi": "Optional. English is shown if empty.",
     "hint_local_time": "Your local time; stored in UTC.",
     "hint_url": "https:// link or /assets/… path.",
     "hint_slug": "Leave empty to generate from the title.",
@@ -404,7 +402,7 @@
       "slug": "URL slug",
       "status": "Status",
       "release_status": "Release status",
-      "featured": "Featured on homepage",
+      "featured": "Featured",
       "is_new": "Show NEW badge",
       "sort_order": "Sort order",
       "genres": "Genres",
@@ -413,7 +411,6 @@
       "cover_url": "Card cover URL (portrait)",
       "banner_url": "Banner URL (wide)",
       "description_en": "Description (EN)",
-      "description_vi": "Description (VI)",
       "screenshots": "Screenshot URLs",
       "trailer_url": "Trailer URL",
       "version": "Version",
@@ -423,44 +420,41 @@
       "download_links_pc": "PC download URL",
       "download_links_web": "Web game URL",
       "title_en": "Title (EN)",
-      "title_vi": "Title (VI)",
       "category": "Category",
       "game_id": "Game",
       "publish_at": "Publish at",
       "image_url": "Image URL",
       "summary_en": "Summary (EN)",
-      "summary_vi": "Summary (VI)",
       "body_en": "Body (EN)",
-      "body_vi": "Body (VI)",
       "starts_at": "Starts",
       "ends_at": "Ends",
       "how_to_en": "How to take part (EN)",
-      "how_to_vi": "How to take part (VI)",
       "rules_en": "Rules (EN)",
-      "rules_vi": "Rules (VI)",
       "rewards_en": "Rewards info (EN)",
-      "rewards_vi": "Rewards info (VI)",
       "code": "Gift code",
       "expires_at": "Reported expiry",
       "instructions_en": "Redeem instructions (EN)",
-      "instructions_vi": "Redeem instructions (VI)",
       "category_id": "Help category",
       "is_faq": "Show in FAQ",
       "name_en": "Name (EN)",
-      "name_vi": "Name (VI)",
       "fanpage_url": "Official Fanpage URL",
       "contact_email": "Support email",
       "company_name": "Company name",
       "company_location": "Location",
       "company_address": "Registered address",
       "maintenance_notice_en": "Site notice (EN)",
-      "maintenance_notice_vi": "Site notice (VI)"
+      "event_type": "Event type",
+      "social_youtube": "YouTube channel URL",
+      "social_x": "X (Twitter) profile URL",
+      "social_discord": "Discord invite URL",
+      "social_tiktok": "TikTok profile URL",
+      "social_instagram": "Instagram profile URL"
     },
     "status": {
       "draft": "Draft",
       "scheduled": "Scheduled",
       "published": "Published",
-      "hidden": "Hidden",
+      "hidden": "Unpublished",
       "archived": "Archived"
     },
     "user_search": "UID, username or display name",
@@ -526,7 +520,9 @@
     "login_title": "UniSoftGo Admin",
     "login_sub": "Staff sign-in. Use your UniSoftGo website account that has a staff role.",
     "back_to_site": "← Back to unisoftgo.com",
-    "host_note": "This panel runs on admin.unisoftgo.com and manages the same database as the public website — changes appear on unisoftgo.com immediately."
+    "host_note": "This panel runs on admin.unisoftgo.com and manages the same database as the public website — changes appear on unisoftgo.com immediately.",
+    "social_title": "Official social links (optional)",
+    "hint_social": "Only add accounts UniSoftGo actually owns. Each link must be https on the platform’s own domain. Empty links are hidden."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -582,5 +578,29 @@
     "payload_too_large": "Content is too large.",
     "invalid_json": "Invalid request.",
     "method_not_allowed": "Not allowed."
+  },
+  "event_type": {
+    "publisher": "Publisher event",
+    "game": "Game event",
+    "seasonal": "Seasonal event",
+    "community": "Community announcement",
+    "maintenance": "Maintenance"
+  },
+  "news": {
+    "featured": "Featured",
+    "search": "Search news"
+  },
+  "support": {
+    "lead": "Find an answer in the Help Center or contact the UniSoftGo support team. Support covers our games and this website.",
+    "help_title": "Help Center",
+    "help_text": "Guides for common questions, troubleshooting, bug reports, purchases and maintenance.",
+    "ticket_title": "Open a support ticket",
+    "ticket_text": "Sign in to your website account, choose the game and category, and describe the issue. Replies appear on this website.",
+    "my_title": "My tickets",
+    "my_text": "Check the status of your requests and reply to our team.",
+    "recover_title": "Can’t sign in?",
+    "recover_text": "Start a password recovery request. Our team verifies ownership before issuing a one-time reset code.",
+    "safety_title": "Keep your account safe",
+    "safety_text": "UniSoftGo staff will never ask for your password, your secondary security password or your in-game password — not by ticket, email or Facebook message. Purchases made inside a game are handled by that game’s app store; include your order details in a ticket if you need help."
   }
 }

@@ -188,7 +188,7 @@ export function url(value, field) {
 }
 
 export function slugify(s) {
-  return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd')
+  return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\u0111/gi, 'd')
     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 }
 

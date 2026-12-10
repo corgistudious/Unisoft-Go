@@ -1,6 +1,6 @@
 # UniSoftGo — Official Game Publisher & Player Support Portal
 
-UniSoftGo is a video game publisher based in the United States 🇺🇸. This repository is the bilingual (English default, Vietnamese optional) website: games, news, events, gift codes, help center, website-only accounts with 5-character UIDs, Fanpage-assisted password recovery, support tickets and a role-based admin panel.
+UniSoftGo is a game publisher based in the United States 🇺🇸. This repository is the English-only official website: games, news, events, gift codes, help center, website-only accounts with 5-character UIDs, Fanpage-assisted password recovery, support tickets and a role-based admin panel.
 
 Runs entirely on **Cloudflare Pages Free + Pages Functions + D1 Free**. No VPS, paid APIs, payment gateways, top-ups or game-server connections.
 
@@ -8,10 +8,10 @@ Runs entirely on **Cloudflare Pages Free + Pages Functions + D1 Free**. No VPS, 
 | Path | What |
 |---|---|
 | `public/` | Static SPA (vanilla ES modules, no framework): `index.html`, `css/app.css`, `js/` (router, i18n, pages), brand assets |
-| `src/locales/en.json`, `vi.json` | All UI strings (copied to `dist/locales/` by the build) |
+| `src/locales/en.json` | All UI strings, English only (copied to `dist/locales/` by the build) |
 | `src/server/` | API logic (auth, account/UID, recovery, content CMS, tickets, admin) |
 | `functions/api/[[path]].js` | Pages Functions entry → `src/server/api.js` |
-| `migrations/` | Versioned D1 migrations (`0001_initial.sql`, `0002_help_content.sql`) |
+| `migrations/` | Versioned D1 migrations (`0001_initial.sql`, `0002_help_content.sql`, `0003_english_only_v6.sql`) |
 | `seed/dev_sample.sql` | Sample data for **local preview only** |
 | `tests/` | Node test suite (uses Node's built-in SQLite as a D1 stand-in) |
 | `docs/` | Master prompt, design concept, security, deployment, known limitations |
@@ -20,7 +20,7 @@ Runs entirely on **Cloudflare Pages Free + Pages Functions + D1 Free**. No VPS, 
 Requires Node.js 22.5+.
 ```bash
 npm install
-npm test                        # 50 automated tests
+npm test                        # 56 automated tests
 npm run build                   # public/ + locales → dist/
 npm run db:migrate:local        # apply D1 migrations to the local DB
 npm run db:seed:local           # optional sample games/news/code

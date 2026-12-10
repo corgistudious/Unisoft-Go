@@ -29,26 +29,27 @@ const MODULES = [
 const F = {
   games: [['title', 'text', 1], ['slug', 'text'], ['status', ['draft', 'published', 'hidden', 'archived']], ['release_status', ['in_development', 'coming_soon', 'beta', 'released', 'discontinued']],
     ['featured', 'bool'], ['is_new', 'bool'], ['sort_order', 'number'], ['genres', 'text'], ['platforms', 'text'], ['logo_url', 'url'], ['cover_url', 'url'], ['banner_url', 'url'],
-    ['description_en', 'textarea'], ['description_vi', 'textarea'], ['screenshots', 'lines'], ['trailer_url', 'url'], ['version', 'text'], ['play_url', 'url'],
+    ['description_en', 'textarea'], ['screenshots', 'lines'], ['trailer_url', 'url'], ['version', 'text'], ['play_url', 'url'],
     ['download_links.ios', 'url'], ['download_links.android', 'url'], ['download_links.pc', 'url'], ['download_links.web', 'url']],
-  news: [['title_en', 'text', 1], ['title_vi', 'text'], ['slug', 'text'], ['category', ['announcement', 'update', 'patch_notes', 'maintenance', 'developer']], ['game_id', 'game'],
-    ['status', ['draft', 'scheduled', 'published', 'archived']], ['publish_at', 'datetime'], ['image_url', 'url'], ['summary_en', 'textarea'], ['summary_vi', 'textarea'], ['body_en', 'textarea'], ['body_vi', 'textarea']],
-  events: [['title_en', 'text', 1], ['title_vi', 'text'], ['slug', 'text'], ['game_id', 'game'], ['status', ['draft', 'scheduled', 'published', 'archived']], ['publish_at', 'datetime'],
-    ['starts_at', 'datetime'], ['ends_at', 'datetime'], ['banner_url', 'url'], ['description_en', 'textarea'], ['description_vi', 'textarea'], ['how_to_en', 'textarea'], ['how_to_vi', 'textarea'],
-    ['rules_en', 'textarea'], ['rules_vi', 'textarea'], ['rewards_en', 'textarea'], ['rewards_vi', 'textarea']],
-  giftcodes: [['game_id', 'game', 1], ['code', 'text', 1], ['title_en', 'text', 1], ['title_vi', 'text'], ['status', ['draft', 'scheduled', 'published', 'hidden', 'archived']],
-    ['publish_at', 'datetime'], ['expires_at', 'datetime'], ['description_en', 'textarea'], ['description_vi', 'textarea'], ['instructions_en', 'textarea'], ['instructions_vi', 'textarea']],
-  help_articles: [['title_en', 'text', 1], ['title_vi', 'text'], ['slug', 'text'], ['category_id', 'category'], ['game_id', 'game'], ['is_faq', 'bool'], ['status', ['draft', 'published', 'archived']],
-    ['sort_order', 'number'], ['body_en', 'textarea'], ['body_vi', 'textarea']],
-  help_categories: [['name_en', 'text', 1], ['name_vi', 'text'], ['slug', 'text'], ['sort_order', 'number']],
+  news: [['title_en', 'text', 1], ['slug', 'text'], ['category', ['announcement', 'update', 'patch_notes', 'maintenance', 'developer']], ['game_id', 'game'],
+    ['status', ['draft', 'scheduled', 'published', 'archived']], ['publish_at', 'datetime'], ['featured', 'bool'], ['image_url', 'url'], ['summary_en', 'textarea'], ['body_en', 'textarea']],
+  events: [['title_en', 'text', 1], ['slug', 'text'], ['event_type', ['publisher', 'game', 'seasonal', 'community', 'maintenance']], ['game_id', 'game'],
+    ['status', ['draft', 'scheduled', 'published', 'archived']], ['publish_at', 'datetime'],
+    ['starts_at', 'datetime'], ['ends_at', 'datetime'], ['banner_url', 'url'], ['description_en', 'textarea'], ['how_to_en', 'textarea'],
+    ['rules_en', 'textarea'], ['rewards_en', 'textarea']],
+  giftcodes: [['game_id', 'game', 1], ['code', 'text', 1], ['title_en', 'text', 1], ['status', ['draft', 'scheduled', 'published', 'hidden', 'archived']],
+    ['publish_at', 'datetime'], ['expires_at', 'datetime'], ['description_en', 'textarea'], ['instructions_en', 'textarea']],
+  help_articles: [['title_en', 'text', 1], ['slug', 'text'], ['category_id', 'category'], ['game_id', 'game'], ['is_faq', 'bool'], ['status', ['draft', 'published', 'archived']],
+    ['sort_order', 'number'], ['body_en', 'textarea']],
+  help_categories: [['name_en', 'text', 1], ['slug', 'text'], ['sort_order', 'number']],
 };
 const LIST_COLS = {
   games: ['title', 'status', 'release_status', 'featured'],
-  news: ['title_en', 'category', 'status', 'publish_at'],
-  events: ['title_en', 'status', 'starts_at', 'ends_at'],
+  news: ['title_en', 'category', 'status', 'featured', 'publish_at'],
+  events: ['title_en', 'event_type', 'status', 'starts_at', 'ends_at'],
   giftcodes: ['code', 'title_en', 'status', 'publish_at', 'expires_at'],
   help_articles: ['title_en', 'status', 'is_faq'],
-  help_categories: ['name_en', 'name_vi', 'sort_order'],
+  help_categories: ['name_en', 'sort_order'],
 };
 
 const label = (k) => t(`admin.f.${k.replace('.', '_')}`);
@@ -116,6 +117,7 @@ async function contentList(el, entity) {
     if (c === 'code') return html`<code translate="no">${v}</code>`;
     if (c === 'release_status') return t(`release.${v}`);
     if (c === 'category') return t(`news_cat.${v}`);
+    if (c === 'event_type') return t(`event_type.${v}`);
     return v ?? '';
   };
   el.innerHTML = html`${head(t(`admin.m.${entity}`), html`<a class="btn btn-primary" href="${A}/${entity}/new" data-link>${ic('plus', { size: 18 })} ${t('admin.new')}</a>`)}
@@ -147,11 +149,11 @@ async function contentForm(el, entity, id) {
   };
   const control = ([k, type, req]) => {
     const common = { name: k, label: label(k), required: !!req, value: val(k) };
-    if (Array.isArray(type)) return field({ ...common, type: 'select', options: type.map((v) => ({ value: v, label: k === 'status' ? t(`admin.status.${v}`) : k === 'category' ? t(`news_cat.${v}`) : t(`release.${v}`) })) });
+    if (Array.isArray(type)) return field({ ...common, type: 'select', options: type.map((v) => ({ value: v, label: k === 'status' ? t(`admin.status.${v}`) : k === 'category' ? t(`news_cat.${v}`) : k === 'event_type' ? t(`event_type.${v}`) : t(`release.${v}`) })) });
     if (type === 'game') return field({ ...common, type: 'select', options: [{ value: '', label: '—' }, ...opts.games.map((g) => ({ value: g.id, label: g.title }))] });
     if (type === 'category') return field({ ...common, type: 'select', options: [{ value: '', label: '—' }, ...opts.help_categories.map((c) => ({ value: c.id, label: c.name_en }))] });
     if (type === 'bool') return field({ ...common, type: 'checkbox', value: !!val(k) });
-    if (type === 'textarea' || type === 'lines') return html`<div class="span-2">${field({ ...common, type: 'textarea', rows: type === 'lines' ? 3 : 6, hint: type === 'lines' ? t('admin.hint_lines') : (k.endsWith('_vi') ? t('admin.hint_vi') : '') })}</div>`;
+    if (type === 'textarea' || type === 'lines') return html`<div class="span-2">${field({ ...common, type: 'textarea', rows: type === 'lines' ? 3 : 6, hint: type === 'lines' ? t('admin.hint_lines') : '' })}</div>`;
     if (type === 'datetime') return field({ ...common, type: 'datetime-local', value: toLocalInput(val(k)), hint: t('admin.hint_local_time') });
     if (type === 'number') return field({ ...common, type: 'number' });
     if (type === 'url') return field({ ...common, type: 'url', placeholder: 'https://', hint: t('admin.hint_url') });
@@ -373,7 +375,8 @@ async function settings(el) {
       ${field({ name: 'company_location', label: t('admin.f.company_location'), value: s.company_location, attrs: dis })}
       <div class="span-2">${field({ name: 'company_address', label: t('admin.f.company_address'), value: s.company_address, hint: t('admin.hint_address'), attrs: dis })}</div>
       <div class="span-2">${field({ name: 'maintenance_notice_en', label: t('admin.f.maintenance_notice_en'), type: 'textarea', rows: 2, value: s.maintenance_notice_en, attrs: dis })}</div>
-      <div class="span-2">${field({ name: 'maintenance_notice_vi', label: t('admin.f.maintenance_notice_vi'), type: 'textarea', rows: 2, value: s.maintenance_notice_vi, attrs: dis })}</div>
+      <div class="span-2"><h3 class="h-sub">${t('admin.social_title')}</h3><p class="muted small">${t('admin.hint_social')}</p></div>
+      ${['social_youtube', 'social_x', 'social_discord', 'social_tiktok', 'social_instagram'].map((k) => field({ name: k, label: t(`admin.f.${k}`), type: 'url', value: s[k], placeholder: 'https://…', attrs: dis }))}
     </div>${editable ? html`<div class="form-actions"><button class="btn btn-primary" type="submit">${t('common.save')}</button></div>` : ''}</form>`;
   if (editable) onSubmit(el.querySelector('form'), async (data) => {
     await api('admin/settings', { method: 'PUT', body: data });

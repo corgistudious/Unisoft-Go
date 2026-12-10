@@ -1,4 +1,4 @@
-import { t, pick, lang, formatDate, formatDateTime } from '../i18n.js';
+import { t, pick, formatDate, formatDateTime } from '../i18n.js';
 import { html, raw, ic, api, sectionHead, emptyState, skeleton, textBlock, safeUrl, copyText, pager, esc } from '../ui.js';
 import { state, setTitle, logo } from '../app.js';
 import { LEGAL } from '../legal.js';
@@ -28,7 +28,7 @@ function newsCard(n, { big = false } = {}) {
     ${img ? html`<img src="${img}" alt="" loading="lazy" decoding="async">` : html`<div class="news-fallback" aria-hidden="true">${ic('news', { size: 40 })}</div>`}
     <div class="news-shade"></div>
     <div class="news-body">
-      <div class="news-meta"><span class="badge badge-glass">${t(`news_cat.${n.category}`)}</span><span>${formatDate(n.publish_at || n.created_at)}</span></div>
+      <div class="news-meta">${n.featured ? html`<span class="badge badge-glass badge-featured">${ic('sparkles', { size: 13 })} ${t('news.featured')}</span>` : ''}<span class="badge badge-glass">${t(`news_cat.${n.category}`)}</span><span>${formatDate(n.publish_at || n.created_at)}</span></div>
       <h3>${pick(n, 'title')}</h3>
       ${pick(n, 'summary') ? html`<p>${pick(n, 'summary')}</p>` : ''}
     </div></a>`;
@@ -38,7 +38,7 @@ function eventCard(e) {
   const img = safeUrl(e.banner_url);
   return html`<a class="event-card card" href="/events/${e.slug}" data-link>
     <div class="event-art">${img ? html`<img src="${img}" alt="" loading="lazy">` : html`<div class="news-fallback">${ic('calendar', { size: 34 })}</div>`}</div>
-    <div class="event-body"><h3>${pick(e, 'title')}</h3>
+    <div class="event-body">${e.event_type ? html`<span class="badge badge-muted">${t(`event_type.${e.event_type}`)}</span>` : ''}<h3>${pick(e, 'title')}</h3>
       <p class="muted small">${ic('clock', { size: 15 })} ${eventRange(e)}</p>${e.game_title ? html`<p class="muted small">${e.game_title}</p>` : ''}</div></a>`;
 }
 const eventRange = (e) => [e.starts_at && formatDate(e.starts_at), e.ends_at && formatDate(e.ends_at)].filter(Boolean).join(' – ') || t('events.ongoing');
@@ -91,7 +91,7 @@ export async function home({ main, isCurrent }) {
 
   main.innerHTML = html`
   <div class="container home">
-    ${state.settings[`maintenance_notice_${lang()}`] || state.settings.maintenance_notice_en ? html`<div class="notice card">${ic('alert', { size: 20 })}<p>${state.settings[`maintenance_notice_${lang()}`] || state.settings.maintenance_notice_en}</p></div>` : ''}
+    ${state.settings.maintenance_notice_en ? html`<div class="notice card">${ic('alert', { size: 20 })}<p>${state.settings.maintenance_notice_en}</p></div>` : ''}
     <section class="hero" aria-label="${t('home.featured_banner')}">
       <div class="hero-track" tabindex="0">${slides}</div>
       ${slides.length > 1 ? html`<div class="hero-dots" role="tablist">${slides.map((_, i) => html`<button type="button" role="tab" aria-label="${t('home.slide', { n: i + 1 })}" data-slide="${i}" class="${i === 0 ? 'on' : ''}"></button>`)}</div>` : ''}
@@ -211,7 +211,7 @@ export async function gameDetail({ main, params }) {
   const data = await api(`games/${params[0]}`);
   const g = data.game;
   setTitle(g.title);
-  const desc = lang() === 'vi' && g.description_vi ? g.description_vi : g.description_en;
+  const desc = g.description_en;
   const links = g.download_links || {};
   const banner = safeUrl(g.banner_url);
   main.innerHTML = html`<div class="container page game-page">
@@ -252,14 +252,22 @@ export async function gameDetail({ main, params }) {
 export async function news({ main, query }) {
   setTitle(t('nav.news'));
   const cat = query.get('category') || '';
-  const page = Number(query.get('page') || 1);
-  const data = await api(`news?${new URLSearchParams({ ...(cat && { category: cat }), page })}`);
+  const q = (query.get('q') || '').slice(0, 80);
+  const page = Math.max(1, Number(query.get('page')) || 1);
+  const data = await api(`news?${new URLSearchParams({ ...(cat && { category: cat }), ...(q && { q }), page })}`);
+  const chipHref = (c) => `/news?${new URLSearchParams({ ...(c && { category: c }), ...(q && { q }) })}`;
   main.innerHTML = html`<div class="container page">
     ${sectionHead(t('nav.news'), { level: 1 })}
-    <div class="chips">${['', 'announcement', 'update', 'patch_notes', 'maintenance', 'developer'].map((c) => html`<a class="chip ${c === cat ? 'on' : ''}" href="/news${c ? `?category=${c}` : ''}" data-link>${c ? t(`news_cat.${c}`) : t('common.all')}</a>`)}</div>
+    <form class="help-search" role="search" data-news-search><div class="search-box">${ic('search', { size: 20 })}<input type="search" name="q" value="${q}" placeholder="${t('news.search')}" aria-label="${t('news.search')}" maxlength="80"></div></form>
+    <div class="chips">${['', 'announcement', 'update', 'patch_notes', 'maintenance', 'developer'].map((c) => html`<a class="chip ${c === cat ? 'on' : ''}" href="${chipHref(c)}" data-link>${c ? t(`news_cat.${c}`) : t('common.all')}</a>`)}</div>
     ${data.items.length ? html`<div class="news-grid">${data.items.map((n, i) => newsCard(n, { big: i === 0 && page === 1 }))}</div>` : emptyState(t('home.no_news_title'), t('home.no_news_text'), 'news')}
     ${pager(page, data.per, data.total, location.pathname + location.search)}
   </div>`;
+  main.querySelector('[data-news-search]').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = e.target.q.value.trim();
+    import('../app.js').then((m) => m.navigate(`/news?${new URLSearchParams({ ...(cat && { category: cat }), ...(v && { q: v }) })}`));
+  });
 }
 
 export async function newsDetail({ main, params }) {
@@ -275,18 +283,21 @@ export async function newsDetail({ main, params }) {
       <h1>${pick(n, 'title')}</h1>
       ${pick(n, 'summary') ? html`<p class="lead">${pick(n, 'summary')}</p>` : ''}
       ${textBlock(pick(n, 'body'))}
-      ${lang() === 'vi' && !n.body_vi && n.body_en ? html`<p class="muted small">${t('common.vi_fallback')}</p>` : ''}
-    </article></div>`;
+          </article></div>`;
 }
 
 export async function events({ main, query }) {
   setTitle(t('nav.events'));
   const when = ['current', 'upcoming', 'past'].includes(query.get('when')) ? query.get('when') : 'current';
-  const data = await api(`events?when=${when}`);
+  const TYPES = ['publisher', 'game', 'seasonal', 'community', 'maintenance'];
+  const type = TYPES.includes(query.get('type')) ? query.get('type') : '';
+  const data = await api(`events?${new URLSearchParams({ when, ...(type && { type }) })}`);
+  const href = (w, ty) => `/events?${new URLSearchParams({ when: w, ...(ty && { type: ty }) })}`;
   main.innerHTML = html`<div class="container page">
     ${sectionHead(t('nav.events'), { level: 1 })}
     <p class="lead muted">${t('events.lead')}</p>
-    <div class="chips">${['current', 'upcoming', 'past'].map((w) => html`<a class="chip ${w === when ? 'on' : ''}" href="/events?when=${w}" data-link>${t(`events.${w}`)}</a>`)}</div>
+    <div class="chips">${['current', 'upcoming', 'past'].map((w) => html`<a class="chip ${w === when ? 'on' : ''}" href="${href(w, type)}" data-link>${t(`events.${w}`)}</a>`)}</div>
+    <div class="chips chips-sub">${['', ...TYPES].map((ty) => html`<a class="chip chip-sm ${ty === type ? 'on' : ''}" href="${href(when, ty)}" data-link>${ty ? t(`event_type.${ty}`) : t('events.all_types')}</a>`)}</div>
     ${data.items.length ? html`<div class="event-grid">${data.items.map(eventCard)}</div>` : emptyState(t('events.none'), t('events.none_text'), 'calendar')}
   </div>`;
 }
@@ -300,7 +311,7 @@ export async function eventDetail({ main, params }) {
     <a class="back" href="/events" data-link>${ic('arrowLeft', { size: 18 })} ${t('nav.events')}</a>
     <article class="card prose article">
       ${img ? html`<img class="article-img" src="${img}" alt="">` : ''}
-      <div class="news-meta"><span class="badge">${ic('clock', { size: 14 })} ${eventRange(e)}</span>${e.game_slug ? html`<a href="/games/${e.game_slug}" data-link>${e.game_title}</a>` : ''}</div>
+      <div class="news-meta">${e.event_type ? html`<span class="badge badge-muted">${t(`event_type.${e.event_type}`)}</span>` : ''}<span class="badge">${ic('clock', { size: 14 })} ${eventRange(e)}</span>${e.game_slug ? html`<a href="/games/${e.game_slug}" data-link>${e.game_title}</a>` : ''}</div>
       <h1>${pick(e, 'title')}</h1>
       ${textBlock(pick(e, 'description'))}
       ${sec('events.how_to', 'how_to')}${sec('events.rules', 'rules')}${sec('events.rewards', 'rewards')}
@@ -334,12 +345,12 @@ export async function help({ main, query }) {
   const q = query.get('q') || '';
   const cat = query.get('category') || '';
   const data = await api(`help?${new URLSearchParams({ ...(q && { q }), ...(cat && { category: cat }) })}`);
-  const catIcon = { account: 'user', technical: 'settings', purchases: 'gift', bugs: 'alert', maintenance: 'clock' };
+  const catIcon = { faq: 'help', account: 'user', technical: 'settings', purchases: 'gift', bugs: 'alert', maintenance: 'clock', 'game-help': 'gamepad', 'known-issues': 'info' };
   main.innerHTML = html`<div class="container page">
     ${sectionHead(t('nav.help'), { level: 1 })}
     <form class="help-search" role="search" data-help-search><div class="search-box big">${ic('search', { size: 22 })}<input type="search" name="q" value="${q}" placeholder="${t('help.search')}" aria-label="${t('help.search')}"></div></form>
     <div class="cat-grid">${data.categories.map((c) => html`<a class="cat-tile card ${c.slug === cat ? 'on' : ''}" href="/help?category=${c.slug}" data-link>
-      <span class="tile-ico sky">${ic(catIcon[c.slug] || 'book')}</span><span><strong>${lang() === 'vi' && c.name_vi ? c.name_vi : c.name_en}</strong><span class="muted small">${t('help.articles_n', { n: c.count })}</span></span></a>`)}</div>
+      <span class="tile-ico sky">${ic(catIcon[c.slug] || 'book')}</span><span><strong>${c.name_en}</strong><span class="muted small">${t('help.articles_n', { n: c.count })}</span></span></a>`)}</div>
     <section class="block">
       ${sectionHead(q ? t('help.results_for', { q }) : cat ? t('help.in_category') : t('help.all_articles'))}
       ${data.items.length ? html`<ul class="link-list card">${data.items.map((a) => html`<li><a href="/help/${a.slug}" data-link><span>${pick(a, 'title')}${a.game_title ? html` <span class="badge badge-muted">${a.game_title}</span>` : ''}</span>${ic('chevronRight', { size: 16 })}</a></li>`)}</ul>`
@@ -360,8 +371,7 @@ export async function helpArticle({ main, params }) {
   setTitle(pick(a, 'title'));
   main.innerHTML = html`<div class="container page narrow">
     <a class="back" href="/help${a.category ? `?category=${a.category}` : ''}" data-link>${ic('arrowLeft', { size: 18 })} ${t('nav.help')}</a>
-    <article class="card prose article"><h1>${pick(a, 'title')}</h1>${textBlock(pick(a, 'body'))}
-    ${lang() === 'vi' && !a.body_vi && a.body_en ? html`<p class="muted small">${t('common.vi_fallback')}</p>` : ''}</article>
+    <article class="card prose article"><h1>${pick(a, 'title')}</h1>${textBlock(pick(a, 'body'))}</article>
     <section class="help-band card glass"><div><h2>${t('help.still_need')}</h2></div><div class="help-actions"><a class="btn btn-primary" href="/account/tickets/new" data-link>${t('tickets.new')}</a></div></section>
   </div>`;
 }
@@ -376,10 +386,32 @@ export async function faq({ main }) {
   </div>`;
 }
 
+// ───────────── Support hub ─────────────
+export async function support({ main }) {
+  setTitle(t('nav.support'));
+  const s = state.settings;
+  const card = (icon, tone, title, text, action) => html`<div class="card support-card"><span class="tile-ico ${tone}">${ic(icon)}</span><h2 class="h3">${title}</h2><p class="muted">${text}</p>${action}</div>`;
+  main.innerHTML = html`<div class="container page">
+    ${sectionHead(t('nav.support'), { level: 1 })}
+    <p class="lead muted">${t('support.lead')}</p>
+    <div class="support-grid">
+      ${card('lifebuoy', 'sky', t('support.help_title'), t('support.help_text'), html`<a class="btn btn-ghost" href="/help" data-link>${t('nav.help')}</a>`)}
+      ${card('ticket', 'violet', t('support.ticket_title'), t('support.ticket_text'), html`<a class="btn btn-primary" href="/account/tickets/new" data-link>${ic('plus', { size: 18 })} ${t('tickets.new')}</a>`)}
+      ${card('list', 'sky', t('support.my_title'), t('support.my_text'), html`<a class="btn btn-ghost" href="/account/tickets" data-link>${t('nav.tickets')}</a>`)}
+      ${card('key', 'amber', t('support.recover_title'), t('support.recover_text'), html`<a class="btn btn-ghost" href="/forgot-password" data-link>${t('auth.forgot')}</a>`)}
+    </div>
+    <section class="block card support-note">
+      <h2 class="h3">${ic('shield', { size: 20 })} ${t('support.safety_title')}</h2>
+      <p>${t('support.safety_text')}</p>
+      ${s.fanpage_url ? html`<a class="btn btn-ghost btn-sm" href="${s.fanpage_url}" target="_blank" rel="noopener noreferrer">${ic('facebook', { size: 16 })} ${t('contact.open_fanpage')}</a>` : ''}
+    </section>
+  </div>`;
+}
+
 // ───────────── Static pages (About, Contact, legal drafts) ─────────────
 export async function staticPage({ main, params }) {
   const key = params[0];
-  const doc = LEGAL[key][lang()] || LEGAL[key].en;
+  const doc = LEGAL[key];
   setTitle(doc.title);
   const s = state.settings;
   const contact = key === 'contact' ? html`<div class="contact-grid">

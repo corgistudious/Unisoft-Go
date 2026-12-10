@@ -1,28 +1,88 @@
-# Status, test results & known limitations
+# QA report, test results & known limitations (Master Prompt V6)
 
-## Test results (run 2026-12-10, `npm test`, Node 22)
-**50 tests, 50 passed, 0 failed.** Covered: public/admin domain split (host detection, admin API 404 on unisoftgo.com even for the Owner, only sign-in + admin API on admin.unisoftgo.com, players refused, changes synced through the shared DB), registration & validation, case-insensitive username uniqueness, UID regex/alphabet/uniformity, UID collision retry & rollback, UID never reused after deletion, DB-level UID format checks, login (generic errors, suspension), brute-force limit, session idle/absolute expiry, hashed session tokens, password change + session revocation, secondary password (re-auth, ≠ primary, hashed, can't log in), UID/created date immutability, CSRF origin/content-type, recovery request anti-enumeration, creation-date verification, recovery RBAC (Support can't issue, attestation required), full recovery + session revocation + replay refusal, 10-min expiry, 5-attempt lock & reissue invalidation, self-approval block, gift code visibility (draft/hidden/archived/future never public), codes of hidden games private, gift code validation/duplicates, news scheduling, CMS RBAC, audit logging without secrets, game search/filter/pagination, URL validation, migrations create all tables (no DROP), ticket isolation, ticket lifecycle, support-assignment isolation, role hierarchy & Owner protection, Owner bootstrap once, real dashboard counts, deletion + UID tombstone, English default (even with a Vietnamese browser), VI switching & persistence, invalid stored locale → EN, content EN fallback, en/vi key parity, every UI key and API error code translated.
+Results are only listed as PASS when they were actually executed. Date: 2026-12-10, Node 22, `npm test`.
 
-Also verified manually in a local `wrangler pages dev` + local D1 run with Chromium: migrations apply, register → UID shown, Owner bootstrap, publish gift code in admin → visible publicly; 20 routes × 7 viewports (360×800 … 1920×1080) with no horizontal overflow and no console errors; EN/VI and light/dark.
+## 1. Automated tests — `npm test`
+**56 tests: 56 PASS, 0 FAIL.** (Node `node:test` against the real API router, with Node's built-in SQLite standing in for D1 and every migration applied.)
 
-## Browser checks (local `wrangler pages dev`, two instances on one local D1: SITE_MODE=public and SITE_MODE=admin)
-Register on the public site → `/admin/...` on the public host redirects to `https://admin.unisoftgo.com/...` → admin host shows the staff sign-in (no player nav, footer or register link) → Owner bootstrap → gift code published from the admin host → visible on the public site. No page errors; no horizontal overflow at 360/390/768/1280 px. Not checked on the real Cloudflare domains (not deployed by me).
+| Result | Test |
+|---|---|
+| PASS | registration creates account, 5-char UID, UTC timestamp and session |
+| PASS | registration validates inputs |
+| PASS | usernames are unique case-insensitively |
+| PASS | UID generator: regex, alphabet and rough uniformity |
+| PASS | UID collisions are retried and unique constraint holds |
+| PASS | UIDs of deleted accounts are never reissued |
+| PASS | UID column rejects malformed values at the database level |
+| PASS | login: generic errors, success, logout, suspension |
+| PASS | login brute-force protection |
+| PASS | sessions expire (idle and absolute) |
+| PASS | session tokens are stored hashed, never in plaintext |
+| PASS | password change requires current password and revokes other sessions |
+| PASS | secondary password: reauth required, must differ from primary, stored hashed |
+| PASS | display name update and UID/creation date immutability |
+| PASS | CSRF: cross-origin and non-JSON writes are rejected |
+| PASS | giftcodes: only published / due-scheduled codes are public |
+| PASS | giftcodes of unpublished games stay private |
+| PASS | giftcode validation and duplicate protection |
+| PASS | news scheduling and drafts are enforced server-side |
+| PASS | content RBAC: players, support and moderators cannot use the CMS |
+| PASS | admin actions are audit-logged without secrets |
+| PASS | games directory search/filter/pagination |
+| PASS | URL fields only accept https or same-site paths |
+| PASS | migrations apply cleanly and create every required table |
+| PASS | only an English string table ships |
+| PASS | <html lang="en"> and no language selector or language preference logic |
+| PASS | no Vietnamese text in the website, admin panel, legal pages or API messages |
+| PASS | admin forms and CMS whitelist no longer accept *_vi fields |
+| PASS | strings, content fields and dates are English |
+| PASS | every translation key used in the frontend exists |
+| PASS | every API error code has an English message |
+| PASS | recovery request: identical response for existing/unknown users; no submitted values stored |
+| PASS | recovery by creation date records match/mismatch |
+| PASS | only Admin/Owner can issue codes; Support can only request more info |
+| PASS | code for unknown-account requests cannot be issued |
+| PASS | full recovery: new password works, sessions revoked, code single-use |
+| PASS | recovery code expires after 10 minutes |
+| PASS | recovery code is invalidated after 5 wrong attempts and on reissue |
+| PASS | staff cannot approve their own recovery request |
+| PASS | site mode is decided by hostname, with an explicit override |
+| PASS | public domain never serves admin endpoints (even to an Owner) |
+| PASS | admin domain only exposes sign-in + admin endpoints, sharing the same database |
+| PASS | public-domain registration still works and players cannot reach admin |
+| PASS | players see only their own tickets |
+| PASS | ticket lifecycle with staff reply and statuses |
+| PASS | support staff cannot read tickets assigned to someone else; admin can |
+| PASS | staff RBAC: role hierarchy and owner protection |
+| PASS | owner bootstrap works once, requires the secret |
+| PASS | dashboard shows real counts |
+| PASS | account deletion request, admin deletion and UID tombstone |
+| PASS | migration 0003 is additive and adds featured news, event types, help sections and social settings |
+| PASS | news: featured first, search, and no legacy *_vi fields in public responses |
+| PASS | events: type is validated, filterable and shown |
+| PASS | social links: Owner only, https on the platform domain only |
+| PASS | footer: official copy is exact and the footer links to legal, contact, help and support |
+| PASS | tickets support the optional in-game UID and the five V6 statuses |
 
-## Working
-Everything in the deliverables list is implemented in code: homepage (concept layout), games directory/detail, news, events, gift codes, help/FAQ, legal drafts, registration, 5-char UID, login/logout/sessions, account overview/settings/security, secondary password, Fanpage-assisted recovery + admin code issuing, support tickets, admin panel (dashboard, CMS, users, tickets, recovery, staff roles, audit logs, settings), D1 migrations, EN/VI.
-
-## Pending Owner input
-- **Fanpage URL, support email, company address** — the Owner adds/edits them in Admin › Website settings (hidden until set).
-- **Game content/art** — the Owner adds/edits games, news, events, gift codes and help articles in the Admin panel. `seed/dev_sample.sql` is preview-only.
-- **Legal pages** (Privacy, Terms, Data deletion) — accepted by the Owner as reasonable general text (2026-12-10); not reviewed by a lawyer.
-- **Domain** — production domain is `unisoftgo.com`; Cloudflare project/D1/DNS are not provisioned yet (see DEPLOYMENT.md).
-
-## Limitations
-- Rate limiting is a D1 fixed window (no Turnstile yet). Turnstile can be added on register/login/recovery if abuse appears.
-- No image upload (R2 is out of scope); admins paste https URLs or commit images under `public/assets/`.
-- Article bodies are plain text (paragraphs/line breaks), not rich text/Markdown.
-- Help-center search uses SQL `LIKE` (fine at this scale; no full-text index).
-- Account deletion is a request processed by an Admin (not instant self-service).
-- Google Fonts is loaded from fonts.googleapis.com; self-host it if you want zero third-party requests.
-- The game card/banner placeholders use a gradient + icon when no art is uploaded.
-- Not tested on physical iOS/Android devices — only Chromium emulation of the listed viewports.
+## 2. V6 requirement checklist
+| Area (V6 §) | Status | Evidence / note |
+|---|---|---|
+| Registration, username uniqueness (§13) | PASS | automated tests |
+| UID `^[A-Z0-9]{5}$`, CSPRNG, collision retry, never reused (§14) | PASS | automated tests |
+| Login/logout, sessions, expiry, brute-force limit, revocation (§15) | PASS | automated tests |
+| Account overview/settings, immutable UID & creation date (§16) | PASS | automated tests + browser check |
+| Secondary security password (§17) | PASS | automated tests |
+| Manual Fanpage recovery, 10-min single-use codes, RBAC (§18) | PASS | automated tests |
+| Gift code draft/scheduled/hidden/archived never public (§12) | PASS | automated tests |
+| Ticket privacy, statuses, optional in-game UID (§20) | PASS | automated tests |
+| Admin RBAC, Owner bootstrap, audit logs (§21, §24) | PASS | automated tests |
+| Content management: games, news (featured/search), events (types), help (§10, §11, §19) | PASS | automated tests |
+| Database migrations, additive only (§22) | PASS | automated tests + `wrangler d1 migrations apply --local` (0001–0003 applied) |
+| English-only interface (§4) | PASS | automated source scan + browser scan (see §3) |
+| Footer exact copy, links, copyright (§25) | PASS | automated test + screenshots (light and dark, mobile and desktop) |
+| Responsive UI (§7) | SEE §3 | Chromium emulation only |
+| Admin panel on admin.unisoftgo.com (Owner request) | PASS | automated tests + two-host local run |
+| Cloudflare Turnstile (§23, "where appropriate") | NOT TESTED | Not added: it needs a site key/secret from the Owner's Cloudflare account. D1 rate limiting is active on register/login/recovery. |
+| Production deploy / DNS / www redirect (§3) | NOT TESTED | Not performed — needs Owner approval. Steps are in DEPLOYMENT.md. |
+| Physical iOS/Android/iPad devices | NOT TESTED | Only Chromium device emulation. |
+| Legal pages (§26) | PARTIAL | Drafts written for Owner review; not reviewed by a lawyer. No address, phone, registration number or social accounts invented. |
