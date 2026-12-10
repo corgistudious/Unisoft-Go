@@ -41,7 +41,7 @@ export const LEGAL = {
   },
   privacy: {
     en: {
-      title: 'Privacy Policy', draft: true, updated: UPDATED,
+      title: 'Privacy Policy', updated: UPDATED,
       intro: 'This policy explains what the UniSoftGo website collects and how it is used.',
       sections: [
         ['Information we collect', 'Account data you provide: display name, username and passwords (stored only as salted one-way hashes). We do not require an email address.', 'Support data: the tickets and messages you send us, and an optional in-game UID if you choose to provide one.', 'Security data: session records, sign-in events, a hashed (non-reversible) network identifier used for abuse prevention, and an audit trail of staff actions.'],
@@ -55,7 +55,7 @@ export const LEGAL = {
       ],
     },
     vi: {
-      title: 'Chính sách bảo mật', draft: true, updated: UPDATED,
+      title: 'Chính sách bảo mật', updated: UPDATED,
       intro: 'Chính sách này giải thích website UniSoftGo thu thập thông tin gì và sử dụng như thế nào.',
       sections: [
         ['Thông tin thu thập', 'Dữ liệu tài khoản bạn cung cấp: tên hiển thị, tên đăng nhập và mật khẩu (chỉ lưu dạng băm một chiều có muối). Không bắt buộc email.', 'Dữ liệu hỗ trợ: phiếu hỗ trợ, tin nhắn và UID trong game (không bắt buộc).', 'Dữ liệu bảo mật: phiên đăng nhập, sự kiện đăng nhập, định danh mạng đã băm (không thể đảo ngược) để chống lạm dụng và nhật ký thao tác của nhân viên.'],
@@ -71,7 +71,7 @@ export const LEGAL = {
   },
   terms: {
     en: {
-      title: 'Terms of Service', draft: true, updated: UPDATED,
+      title: 'Terms of Service', updated: UPDATED,
       intro: 'By creating a UniSoftGo website account or using this website you agree to these terms.',
       sections: [
         ['Website accounts', 'A UniSoftGo website account is for this website only. It is not a game account and cannot be used to sign in to any game. Keep your passwords private; you are responsible for activity on your account.'],
@@ -83,7 +83,7 @@ export const LEGAL = {
       ],
     },
     vi: {
-      title: 'Điều khoản sử dụng', draft: true, updated: UPDATED,
+      title: 'Điều khoản sử dụng', updated: UPDATED,
       intro: 'Khi tạo tài khoản website UniSoftGo hoặc sử dụng website, bạn đồng ý với các điều khoản sau.',
       sections: [
         ['Tài khoản website', 'Tài khoản website UniSoftGo chỉ dùng trên website này, không phải tài khoản game và không dùng để đăng nhập trò chơi. Hãy giữ bí mật mật khẩu; bạn chịu trách nhiệm về hoạt động trên tài khoản của mình.'],
@@ -97,7 +97,7 @@ export const LEGAL = {
   },
   'data-deletion': {
     en: {
-      title: 'Data Deletion & Privacy Requests', draft: true, updated: UPDATED,
+      title: 'Data Deletion & Privacy Requests', updated: UPDATED,
       intro: 'You can ask us to delete your UniSoftGo website account and its data.',
       sections: [
         ['How to request deletion', 'Sign in, open Account Settings and choose “Request account deletion”. You will be asked to confirm your password. Our team processes requests and permanently deletes the account.', 'If you cannot sign in, open a password recovery request first, or contact us through the channels on the Contact page.'],
@@ -107,7 +107,7 @@ export const LEGAL = {
       ],
     },
     vi: {
-      title: 'Xóa dữ liệu & yêu cầu quyền riêng tư', draft: true, updated: UPDATED,
+      title: 'Xóa dữ liệu & yêu cầu quyền riêng tư', updated: UPDATED,
       intro: 'Bạn có thể yêu cầu xóa tài khoản website UniSoftGo và dữ liệu liên quan.',
       sections: [
         ['Cách yêu cầu', 'Đăng nhập, mở Cài đặt tài khoản và chọn “Yêu cầu xóa tài khoản”, sau đó xác nhận mật khẩu. Đội ngũ của chúng tôi sẽ xử lý và xóa vĩnh viễn tài khoản.', 'Nếu không đăng nhập được, hãy tạo yêu cầu khôi phục mật khẩu trước hoặc liên hệ qua trang Liên hệ.'],

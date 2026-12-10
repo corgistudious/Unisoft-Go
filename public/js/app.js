@@ -84,8 +84,14 @@ async function render() {
   if (token === renderToken && !location.hash) window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
 }
 
+export const SITE_URL = 'https://unisoftgo.com';
+
 export function setTitle(title) {
   document.title = title ? `${title} · UniSoftGo` : t('meta.title');
+  // Canonical URL always points at the production domain (no query strings).
+  const url = SITE_URL + location.pathname;
+  document.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+  document.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
 }
 
 const notFound = () => html`<section class="container page"><div class="empty card">

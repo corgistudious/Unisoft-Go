@@ -9,10 +9,10 @@ Also verified manually in a local `wrangler pages dev` + local D1 run with Chrom
 Everything in the deliverables list is implemented in code: homepage (concept layout), games directory/detail, news, events, gift codes, help/FAQ, legal drafts, registration, 5-char UID, login/logout/sessions, account overview/settings/security, secondary password, Fanpage-assisted recovery + admin code issuing, support tickets, admin panel (dashboard, CMS, users, tickets, recovery, staff roles, audit logs, settings), D1 migrations, EN/VI.
 
 ## Pending Owner input
-- **Fanpage URL, support email, company address** — empty until set in Admin › Website settings (the site hides them rather than inventing values).
-- **Legal pages** (Privacy, Terms, Data deletion) are drafts and need legal review.
-- **Game content/art** — no games are published in the production DB; add them in Admin. `seed/dev_sample.sql` is preview-only.
-- **Cloudflare setup & domain** — not provisioned; see DEPLOYMENT.md (needs approval).
+- **Fanpage URL, support email, company address** — the Owner adds/edits them in Admin › Website settings (hidden until set).
+- **Game content/art** — the Owner adds/edits games, news, events, gift codes and help articles in the Admin panel. `seed/dev_sample.sql` is preview-only.
+- **Legal pages** (Privacy, Terms, Data deletion) — accepted by the Owner as reasonable general text (2026-12-10); not reviewed by a lawyer.
+- **Domain** — production domain is `unisoftgo.com`; Cloudflare project/D1/DNS are not provisioned yet (see DEPLOYMENT.md).
 
 ## Limitations
 - Rate limiting is a D1 fixed window (no Turnstile yet). Turnstile can be added on register/login/recovery if abuse appears.

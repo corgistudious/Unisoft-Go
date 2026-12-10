@@ -36,8 +36,14 @@ Do **not** set `INSECURE_COOKIES` in Cloudflare.
 3. Remove the `OWNER_BOOTSTRAP_TOKEN` secret and redeploy.
 4. Admin → Website settings: set the official Fanpage URL, support email, address (when confirmed).
 
-## 6. Custom domain (needs Owner approval)
-Pages project → Custom domains → add `unisoftgo.com` (and `www`).
+## 6. Custom domain: unisoftgo.com
+1. Add `unisoftgo.com` as a site in Cloudflare (Free plan) and switch the registrar's nameservers to the two Cloudflare nameservers shown.
+2. Pages project → **Custom domains** → *Set up a custom domain* → `unisoftgo.com`. Cloudflare creates the DNS record and the SSL certificate automatically.
+3. Add `www.unisoftgo.com` the same way, then redirect it to the apex: Cloudflare dashboard → **Rules → Redirect Rules** → *Redirect from WWW to root* template (301, preserve path & query).
+4. SSL/TLS → Overview: **Full (strict)**. SSL/TLS → Edge Certificates: **Always Use HTTPS** on.
+5. Check `https://unisoftgo.com/api/health` returns `{"ok":true,...}`.
+
+The site already uses `https://unisoftgo.com` for canonical URLs, Open Graph, `robots.txt` and `sitemap.xml`. Session cookies use the `__Host-` prefix, so they only work over HTTPS on the exact host — always browse the apex domain.
 
 ## Backups & restore
 ```bash
