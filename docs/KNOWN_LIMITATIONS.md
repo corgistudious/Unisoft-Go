@@ -80,9 +80,27 @@ Results are only listed as PASS when they were actually executed. Date: 2026-12-
 | Database migrations, additive only (§22) | PASS | automated tests + `wrangler d1 migrations apply --local` (0001–0003 applied) |
 | English-only interface (§4) | PASS | automated source scan + browser scan (see §3) |
 | Footer exact copy, links, copyright (§25) | PASS | automated test + screenshots (light and dark, mobile and desktop) |
-| Responsive UI (§7) | SEE §3 | Chromium emulation only |
+| Responsive UI (§7) | PASS (emulated) | See §3. Chromium emulation only. |
 | Admin panel on admin.unisoftgo.com (Owner request) | PASS | automated tests + two-host local run |
 | Cloudflare Turnstile (§23, "where appropriate") | NOT TESTED | Not added: it needs a site key/secret from the Owner's Cloudflare account. D1 rate limiting is active on register/login/recovery. |
 | Production deploy / DNS / www redirect (§3) | NOT TESTED | Not performed — needs Owner approval. Steps are in DEPLOYMENT.md. |
 | Physical iOS/Android/iPad devices | NOT TESTED | Only Chromium device emulation. |
 | Legal pages (§26) | PARTIAL | Drafts written for Owner review; not reviewed by a lawyer. No address, phone, registration number or social accounts invented. |
+
+## 3. Browser checks (local `wrangler pages dev` + local D1, Chromium via Playwright)
+- **Responsive / English-only scan: PASS — 385 page loads, 0 problems.** Viewports 360×800, 390×844, 430×932, 768×1024, 1024×768, 1440×900, 1920×1080; 19 public pages in light and dark mode at each size, plus 5 account pages and 12 admin pages while signed in as an Admin. Each page was checked for horizontal overflow, `<html lang="en">`, no language selector, no Vietnamese text, and no page errors.
+- The first run found horizontal overflow on the admin panel and Account Settings at 360–768 px (a grid column stretched by long content). It was fixed by using `minmax(0, 1fr)` grid tracks, and the second run was clean.
+- Footer screenshots checked in light and dark mode on mobile and desktop.
+- Admin host split: registered on the public host → `/admin/...` redirected to admin.unisoftgo.com → staff sign-in → Owner bootstrap → gift code published → visible on the public site.
+
+## 4. Known limitations
+- Not deployed by me; production domains, DNS, the www redirect and Cloudflare Access are not set up (they need Owner approval and access).
+- Turnstile is not enabled (it needs the Owner's site key). D1 fixed-window rate limiting protects register, login, recovery and tickets.
+- No image upload (R2 is out of scope): admins paste https image URLs or commit images under `public/assets/`.
+- Article bodies are plain text (paragraphs and line breaks), not rich text.
+- Help and news search use SQL `LIKE` (fine at this scale).
+- Account deletion is a request that an Admin processes.
+- Google Fonts loads from fonts.googleapis.com; self-host it for zero third-party requests.
+- Legacy `*_vi` database columns remain (unused) because dropping columns is a destructive migration.
+- Not tested on physical iOS/Android/iPad devices or Windows browsers — Chromium emulation only.
+- Legal pages are drafts for Owner review, not lawyer-reviewed.
