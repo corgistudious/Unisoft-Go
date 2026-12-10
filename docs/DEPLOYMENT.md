@@ -31,10 +31,10 @@ Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git
 Do **not** set `INSECURE_COOKIES` in Cloudflare.
 
 ## 5. First Owner
-1. Open the site, register your account.
-2. Go to `/admin` → *First-time Owner setup* → enter `OWNER_BOOTSTRAP_TOKEN`.
+1. Open `https://unisoftgo.com/register` and create your website account.
+2. Open `https://admin.unisoftgo.com` → sign in with the same username/password → *First-time Owner setup* → enter `OWNER_BOOTSTRAP_TOKEN`.
 3. Remove the `OWNER_BOOTSTRAP_TOKEN` secret and redeploy.
-4. Admin → Website settings: set the official Fanpage URL, support email, address (when confirmed).
+4. Admin → Website settings: set the official Fanpage URL, support email, address (when confirmed). Admin → Games / News / Events / Gift codes: add your real content.
 
 ## 6. Custom domain: unisoftgo.com
 1. Add `unisoftgo.com` as a site in Cloudflare (Free plan) and switch the registrar's nameservers to the two Cloudflare nameservers shown.
@@ -44,6 +44,26 @@ Do **not** set `INSECURE_COOKIES` in Cloudflare.
 5. Check `https://unisoftgo.com/api/health` returns `{"ok":true,...}`.
 
 The site already uses `https://unisoftgo.com` for canonical URLs, Open Graph, `robots.txt` and `sitemap.xml`. Session cookies use the `__Host-` prefix, so they only work over HTTPS on the exact host — always browse the apex domain.
+
+## 7. Admin panel: admin.unisoftgo.com
+The admin panel is a **separate site on its own domain that manages the same website**: one codebase, one Pages project, one D1 database. Anything saved at `admin.unisoftgo.com` appears on `unisoftgo.com` immediately.
+
+1. Same Pages project → **Custom domains** → *Set up a custom domain* → `admin.unisoftgo.com`.
+2. Nothing else to configure: the server detects the host name.
+   - `unisoftgo.com` → public site only. Every `/api/admin/*` endpoint answers **404** there, even for staff, and `unisoftgo.com/admin/...` links redirect to `admin.unisoftgo.com/...`.
+   - `admin.unisoftgo.com` → staff panel only (sign-in + admin API). Public pages and player APIs answer 404; players who sign in see *No access*.
+3. Staff sign in on the admin domain separately: session cookies use the `__Host-` prefix, so a session on `unisoftgo.com` is not valid on `admin.unisoftgo.com` and vice versa.
+4. The admin domain sends `X-Robots-Tag: noindex` and `Cache-Control: no-store`.
+5. Optional hardening (Free plan): Cloudflare **Zero Trust → Access** → add a self-hosted application for `admin.unisoftgo.com` (up to 50 users free) so only staff email addresses can even reach the login page.
+
+Optional variables (Settings → Environment variables, plain text) — only needed if you use other domains:
+| Name | Default | Purpose |
+|---|---|---|
+| `PUBLIC_URL` | `https://unisoftgo.com` | Public site address used for links from the admin panel |
+| `ADMIN_URL` | `https://admin.unisoftgo.com` | Admin host; requests to this host name run in admin mode |
+| `SITE_MODE` | auto | `public` / `admin` / `all`. Leave **unset** in production. `all` (both on one host) is for local development only. |
+
+Alternative: a second Pages project named e.g. `unisoftgo-admin` from the same repo with the same D1 binding `DB` → `unisoftgo` and `SITE_MODE=admin`; its `*-admin.pages.dev` preview is detected automatically. One project is simpler and recommended.
 
 ## Backups & restore
 ```bash

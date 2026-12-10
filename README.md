@@ -20,13 +20,19 @@ Runs entirely on **Cloudflare Pages Free + Pages Functions + D1 Free**. No VPS, 
 Requires Node.js 22.5+.
 ```bash
 npm install
-npm test                        # 46 automated tests
+npm test                        # 50 automated tests
 npm run build                   # public/ + locales → dist/
 npm run db:migrate:local        # apply D1 migrations to the local DB
 npm run db:seed:local           # optional sample games/news/code
-npx wrangler pages dev dist --binding INSECURE_COOKIES=1 --binding OWNER_BOOTSTRAP_TOKEN=<any 24+ char string>
+npx wrangler pages dev dist --binding INSECURE_COOKIES=1 --binding SITE_MODE=all --binding OWNER_BOOTSTRAP_TOKEN=<any 24+ char string>
 ```
 Open http://localhost:8788, register an account, then go to `/admin` → "First-time Owner setup" and enter the bootstrap token.
+
+`SITE_MODE=all` serves the public site and the admin panel on one local host. In production the same build runs on two domains:
+- **unisoftgo.com**: public website (admin API disabled there)
+- **admin.unisoftgo.com**: staff admin panel, same D1 database, so changes appear on the website immediately
+
+To try the split locally, run with `--binding SITE_MODE=public` on one port and `--binding SITE_MODE=admin --port 8789 --inspector-port 9330` on another.
 
 ## Deploy
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). **Production deploys and DNS changes require Owner approval.**

@@ -3,7 +3,9 @@ import { html, raw, ic, api, modal, toast, errorText, setReauthHandler, field, e
 import * as pub from './pages/public.js';
 import * as acct from './pages/account.js';
 
-export const state = { user: undefined, settings: {}, homeCache: null };
+export const state = { user: undefined, settings: {}, homeCache: null, site: { mode: 'public', public_url: 'https://unisoftgo.com', admin_url: 'https://admin.unisoftgo.com' } };
+export const isAdminHost = () => state.site.mode === 'admin';
+const loadAdmin = async (ctx) => (await import('./pages/admin.js')).admin(ctx);
 
 const LOGO = (cls = '') => raw(`<picture><source type="image/webp" srcset="/assets/brand/unisoftgo-logo-480.webp 480w, /assets/brand/unisoftgo-logo-960.webp 960w" sizes="(min-width: 1024px) 200px, 150px"><img class="brand-logo ${cls}" src="/assets/brand/unisoftgo-logo-480.png" alt="UniSoftGo" width="480" height="162" decoding="async"></picture>`);
 export const logo = LOGO;
@@ -32,7 +34,13 @@ const ROUTES = [
   [/^\/account\/tickets\/?$/, acct.tickets, 'account'],
   [/^\/account\/tickets\/new\/?$/, acct.newTicket, 'account'],
   [/^\/account\/tickets\/(T-[A-Z0-9]+)\/?$/, acct.ticketDetail, 'account'],
-  [/^\/admin(\/.*)?$/, async (ctx) => (await import('./pages/admin.js')).admin(ctx), 'admin'],
+  [/^\/admin(\/.*)?$/, loadAdmin, 'admin'],
+];
+
+// admin.unisoftgo.com: the whole host is the staff panel (paths have no /admin prefix).
+const ADMIN_HOST_ROUTES = [
+  [/^\/login\/?$/, acct.login, 'admin'],
+  [/^\/.*$/, loadAdmin, 'admin'],
 ];
 
 const NAV_MAIN = [
@@ -56,8 +64,13 @@ async function render() {
   const token = ++renderToken;
   const main = document.getElementById('main');
   const { pathname, searchParams } = new URL(location.href);
+  // The staff panel lives on its own domain; send /admin links on the public site there.
+  if (state.site.mode === 'public' && /^\/admin(\/|$)/.test(pathname)) {
+    location.replace(state.site.admin_url.replace(/\/$/, '') + (pathname.replace(/^\/admin/, '') || '/') + location.search);
+    return;
+  }
   let match = null;
-  for (const [re, page, section] of ROUTES) {
+  for (const [re, page, section] of (isAdminHost() ? ADMIN_HOST_ROUTES : ROUTES)) {
     const m = pathname.match(re);
     if (m) { match = { page, section, params: m.slice(1) }; break; }
   }
@@ -65,6 +78,7 @@ async function render() {
   renderChrome();
   closeDrawer();
   document.body.classList.toggle('is-admin', currentSection === 'admin');
+  document.body.classList.toggle('admin-host', isAdminHost());
   if (!match) {
     main.innerHTML = notFound();
     setTitle(t('errors.not_found_title'));
@@ -104,7 +118,25 @@ function isActive(href) {
   return href === '/' ? p === '/' : p === href || p.startsWith(href + '/');
 }
 
+function renderAdminChrome() {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const u = state.user;
+  document.getElementById('site-header').innerHTML = html`<div class="header-inner container wide">
+    <a class="brand" href="/" data-link aria-label="${t('nav.admin')}">${LOGO()}<span class="admin-chip">${ic('shield', { size: 14 })} Admin</span></a>
+    <div class="header-actions">
+      <div class="lang-switch" role="group" aria-label="${t('common.language')}">${ic('globe', { size: 17 })}
+        ${LOCALES.map((l) => html`<button type="button" data-lang="${l}" class="${lang() === l ? 'on' : ''}" aria-pressed="${lang() === l}">${l.toUpperCase()}</button>`)}</div>
+      <a class="btn btn-ghost btn-sm hide-sm" href="${state.site.public_url}" target="_blank" rel="noopener">${ic('external', { size: 16 })} ${t('admin.view_site')}</a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="${dark ? t('common.light_mode') : t('common.dark_mode')}">${ic(dark ? 'sun' : 'moon')}</button>
+      ${u ? html`<button type="button" class="icon-btn icon-btn-solid" data-logout aria-label="${t('nav.logout')}" title="${t('nav.logout')}">${ic('logout')}</button>` : ''}
+    </div></div>`;
+  document.getElementById('bottom-nav').innerHTML = '';
+  document.getElementById('site-footer').innerHTML = '';
+  document.getElementById('drawer').innerHTML = '';
+}
+
 function renderChrome() {
+  if (isAdminHost()) return renderAdminChrome();
   const header = document.getElementById('site-header');
   const dark = document.documentElement.dataset.theme === 'dark';
   header.innerHTML = html`<div class="header-inner container">
@@ -167,7 +199,7 @@ function drawer() {
       : html`<div class="drawer-auth"><a class="btn btn-primary" href="/login" data-link>${t('nav.login')}</a><a class="btn btn-ghost" href="/register" data-link>${t('nav.register')}</a></div>`}
     <nav class="drawer-nav" aria-label="${t('nav.secondary')}">
       ${u ? html`<p class="drawer-label">${t('nav.my_account')}</p>${link('/account', 'user', 'nav.account_overview')}${link('/account/security', 'shield', 'nav.security')}${link('/account/tickets', 'ticket', 'nav.tickets')}${link('/account/settings', 'settings', 'nav.settings')}
-        ${u.role ? link('/admin', 'dashboard', 'nav.admin') : ''}` : ''}
+        ${u.role ? html`<a href="${state.site.mode === 'all' ? '/admin' : state.site.admin_url}" ${raw(state.site.mode === 'all' ? 'data-link' : 'target="_blank" rel="noopener"')} class="drawer-link">${ic('dashboard', { size: 20 })}<span>${t('nav.admin')}</span>${ic('external', { size: 16, cls: 'chev' })}</a>` : ''}` : ''}
       <p class="drawer-label">${t('nav.explore')}</p>
       ${link('/events', 'calendar', 'nav.events')}${link('/giftcodes', 'gift', 'nav.giftcodes')}${link('/help', 'lifebuoy', 'nav.help')}${link('/faq', 'help', 'nav.faq')}
       <p class="drawer-label">${t('nav.company')}</p>
@@ -253,7 +285,7 @@ export async function logout() {
   try { await api('auth/logout', { method: 'POST' }); } catch { /* ignore */ }
   state.user = null;
   toast(t('auth.logged_out'), 'success');
-  navigate('/');
+  navigate(isAdminHost() ? '/login' : '/');
 }
 
 // ───────────── Theme ─────────────
@@ -315,6 +347,8 @@ async function boot() {
   wireGlobal(i18n);
   const [, settings] = await Promise.all([refreshUser(), api('settings').catch(() => ({ settings: {} }))]);
   state.settings = settings.settings || {};
+  if (settings.site) state.site = settings.site;
+  if (isAdminHost()) document.title = 'UniSoftGo Admin';
   await render();
   document.documentElement.classList.add('ready');
 }

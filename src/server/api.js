@@ -6,6 +6,35 @@ import * as content from './content.js';
 import * as tickets from './tickets.js';
 import * as admin from './admin.js';
 
+// ───────────── Site mode ─────────────
+// One codebase + one D1 database, served on two hostnames:
+//   unisoftgo.com        → 'public' : player website; every admin/* endpoint is disabled.
+//   admin.unisoftgo.com  → 'admin'  : staff panel only; just sign-in/session endpoints + admin/*.
+// 'all' (both) is only for local development/tests and must be set explicitly via SITE_MODE.
+export const DEFAULT_PUBLIC_URL = 'https://unisoftgo.com';
+export const DEFAULT_ADMIN_URL = 'https://admin.unisoftgo.com';
+const ADMIN_HOST_ALLOWED = new Set(['GET health', 'GET settings', 'POST auth/login', 'POST auth/logout', 'POST auth/reauth', 'GET auth/me']);
+
+export function siteMode(url, env = {}) {
+  if (['public', 'admin', 'all'].includes(env.SITE_MODE)) return env.SITE_MODE;
+  const host = url.hostname.toLowerCase();
+  if (env.ADMIN_URL) { try { if (new URL(env.ADMIN_URL).hostname === host) return 'admin'; } catch { /* ignore */ } }
+  // admin.unisoftgo.com, admin.<anything>, or a Pages project/preview named "*-admin" (e.g. unisoftgo-admin.pages.dev)
+  if (host.startsWith('admin.') || /-admin\.pages\.dev$/.test(host)) return 'admin';
+  return 'public';
+}
+
+export function siteInfo(url, env = {}) {
+  return { mode: siteMode(url, env), public_url: env.PUBLIC_URL || DEFAULT_PUBLIC_URL, admin_url: env.ADMIN_URL || DEFAULT_ADMIN_URL };
+}
+
+function routeAllowed(mode, method, pattern) {
+  if (mode === 'all') return true;
+  const isAdmin = pattern.startsWith('admin/');
+  if (mode === 'public') return !isAdmin;
+  return isAdmin || ADMIN_HOST_ALLOWED.has(`${method === 'HEAD' ? 'GET' : method} ${pattern}`);
+}
+
 // [method, pattern, handler]. ":name" captures one path segment.
 const ROUTES = [
   ['GET', 'health', () => json({ ok: true, service: 'UniSoftGo' })],
@@ -69,10 +98,10 @@ const ROUTES = [
 ];
 
 const COMPILED = ROUTES.map(([method, pattern, handler]) => ({
-  method, handler, parts: pattern.split('/'),
+  method, handler, pattern, parts: pattern.split('/'),
 }));
 
-function match(method, path) {
+function match(method, path, mode) {
   const segs = path.split('/').filter(Boolean);
   let methodMismatch = false;
   for (const r of COMPILED) {
@@ -85,7 +114,7 @@ function match(method, path) {
         try { params[p.slice(1)] = decodeURIComponent(segs[i]); } catch { ok = false; break; }
       } else if (p !== segs[i]) { ok = false; break; }
     }
-    if (!ok) continue;
+    if (!ok || !routeAllowed(mode, r.method, r.pattern)) continue;
     if (r.method !== method && !(method === 'HEAD' && r.method === 'GET')) { methodMismatch = true; continue; }
     return { handler: r.handler, params };
   }
@@ -98,7 +127,8 @@ export async function handleApi(request, env) {
   const path = url.pathname.replace(/^\/api\/?/, '');
   try {
     if (!env.DB) return json({ error: 'database_not_configured' }, 503);
-    const m = match(request.method, path);
+    const mode = siteMode(url, env);
+    const m = match(request.method, path, mode);
     if (!m.handler) return json({ error: m.methodMismatch ? 'method_not_allowed' : 'not_found' }, m.methodMismatch ? 405 : 404);
 
     if (!['GET', 'HEAD'].includes(request.method)) {
@@ -110,7 +140,7 @@ export async function handleApi(request, env) {
     }
 
     const auth = await loadAuth(env, request);
-    return await m.handler({ request, env, auth, params: m.params, url });
+    return await m.handler({ request, env, auth, params: m.params, url, site: siteInfo(url, env) });
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.code, ...e.extra }, e.status);
     console.error('api_error', path, e?.message);

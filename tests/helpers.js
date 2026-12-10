@@ -37,7 +37,7 @@ export function client(env, { ip } = {}) {
 }
 
 export function makeEnv(extra = {}) {
-  return { DB: freshDb(), OWNER_BOOTSTRAP_TOKEN: 'test-bootstrap-token-0123456789abcdef', ...extra };
+  return { DB: freshDb(), SITE_MODE: 'all', OWNER_BOOTSTRAP_TOKEN: 'test-bootstrap-token-0123456789abcdef', ...extra };
 }
 
 let userCounter = 0;

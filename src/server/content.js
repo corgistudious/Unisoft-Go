@@ -41,9 +41,9 @@ export async function home({ env }) {
   });
 }
 
-export async function settings({ env }) {
+export async function settings({ env, site }) {
   const { results } = await env.DB.prepare('SELECT key, value FROM site_settings WHERE is_public = 1').all();
-  return publicJson({ settings: Object.fromEntries(results.map((r) => [r.key, r.value])) }, 300);
+  return publicJson({ settings: Object.fromEntries(results.map((r) => [r.key, r.value])), site }, 300);
 }
 
 export async function listGames({ env, url: u }) {

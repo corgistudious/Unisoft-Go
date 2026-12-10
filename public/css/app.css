@@ -546,3 +546,13 @@ body.is-admin .site-footer { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+/* admin.unisoftgo.com: dedicated staff host, no public chrome */
+.admin-chip { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #fff; background: var(--blue); white-space: nowrap; }
+body.admin-host #bottom-nav, body.admin-host #site-footer, body.admin-host #drawer { display: none; }
+body.admin-host { padding-bottom: 0; }
+body.admin-host #main { padding-bottom: 24px; }
+@media (max-width: 640px) {
+  .hide-sm { display: none !important; }
+  body.admin-host .admin-chip { margin-left: 4px; padding: 3px 7px; }
+}

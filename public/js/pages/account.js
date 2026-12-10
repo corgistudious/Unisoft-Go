@@ -1,8 +1,8 @@
 import { t, formatDate, formatDateTime } from '../i18n.js';
 import { html, raw, ic, api, field, onSubmit, toast, sectionHead, emptyState, copyText, confirmDialog, errorText } from '../ui.js';
-import { state, setTitle, navigate, refreshUser } from '../app.js';
+import { state, setTitle, navigate, refreshUser, isAdminHost } from '../app.js';
 
-const safeNext = (n) => (n && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\') ? n : '/account');
+const safeNext = (n) => (n && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\') ? n : (isAdminHost() ? '/' : '/account'));
 
 function requireLogin() {
   if (state.user) return true;
@@ -46,13 +46,18 @@ export async function login({ main, query }) {
   setTitle(t('nav.login'));
   const next = safeNext(query.get('next'));
   if (state.user) return navigate(next, { replace: true });
-  main.innerHTML = authShell(t('auth.login_title'), t('auth.login_sub'), html`
+  const adminHost = isAdminHost();
+  main.innerHTML = authShell(adminHost ? t('admin.login_title') : t('auth.login_title'), adminHost ? t('admin.login_sub') : t('auth.login_sub'), html`
     <form class="form" novalidate>
       ${field({ name: 'username', label: t('fields.username'), required: true, autocomplete: 'username', attrs: 'autocapitalize="none" spellcheck="false"' })}
       ${field({ name: 'password', label: t('fields.password'), type: 'password', required: true, autocomplete: 'current-password' })}
-      <div class="row-between"><a href="/forgot-password" data-link class="small">${t('auth.forgot')}</a></div>
+      <div class="row-between">${adminHost
+        ? html`<a href="${state.site.public_url}/forgot-password" class="small">${t('auth.forgot')}</a>`
+        : html`<a href="/forgot-password" data-link class="small">${t('auth.forgot')}</a>`}</div>
       <button class="btn btn-primary btn-block" type="submit">${t('nav.login')}</button>
-    </form>`, html`${t('auth.no_account')} <a href="/register" data-link>${t('nav.register')}</a>`);
+    </form>`, adminHost
+    ? html`<a href="${state.site.public_url}">${t('admin.back_to_site')}</a>`
+    : html`${t('auth.no_account')} <a href="/register" data-link>${t('nav.register')}</a>`);
   onSubmit(main.querySelector('form'), async (data) => {
     await api('auth/login', { method: 'POST', body: data });
     await refreshUser();

@@ -3,6 +3,9 @@ import { html, raw, ic, api, field, onSubmit, toast, emptyState, confirmDialog, 
 import { state, setTitle, navigate, refreshUser } from '../app.js';
 import { messageList } from './account.js';
 
+// Base path: '' on admin.unisoftgo.com, '/admin' when both sites run on one host (local dev).
+let A = '/admin';
+
 const RANK = { support: 1, moderator: 2, admin: 3, owner: 4 };
 const can = (min) => state.user?.role && RANK[state.user.role] >= RANK[min];
 
@@ -55,7 +58,8 @@ const statusBadge = (s) => html`<span class="badge status-${s}">${t(`admin.statu
 export async function admin({ main }) {
   await refreshUser();
   if (!state.user) return navigate(`/login?next=${encodeURIComponent(location.pathname)}`, { replace: true });
-  const parts = location.pathname.split('/').filter(Boolean).slice(1);
+  A = state.site?.mode === 'admin' ? '' : '/admin';
+  const parts = location.pathname.split('/').filter(Boolean).slice(A ? 1 : 0);
   const mod = parts[0] || 'dashboard';
   if (!state.user.role) return noAccess(main);
   const allowed = MODULES.filter(([, , min]) => can(min));
@@ -63,7 +67,7 @@ export async function admin({ main }) {
   setTitle(`${t('nav.admin')} · ${t(`admin.m.${mod}`)}`);
   main.innerHTML = html`<div class="admin-wrap">
     <aside class="admin-side card"><div class="admin-who"><span class="badge">${t(`roles.${state.user.role}`)}</span><strong>${state.user.display_name}</strong><span class="muted small">UID ${state.user.uid}</span></div>
-      <nav aria-label="${t('nav.admin')}">${allowed.map(([m, i]) => html`<a href="/admin/${m}" data-link class="${m === mod ? 'on' : ''}" ${raw(m === mod ? 'aria-current="page"' : '')}>${ic(i, { size: 18 })}<span>${t(`admin.m.${m}`)}</span></a>`)}</nav></aside>
+      <nav aria-label="${t('nav.admin')}">${allowed.map(([m, i]) => html`<a href="${A}/${m}" data-link class="${m === mod ? 'on' : ''}" ${raw(m === mod ? 'aria-current="page"' : '')}>${ic(i, { size: 18 })}<span>${t(`admin.m.${m}`)}</span></a>`)}</nav></aside>
     <section class="admin-main" data-admin-main>${current ? '' : emptyState(t('errors.forbidden'), '', 'lock')}</section></div>`;
   if (!current) return;
   const el = main.querySelector('[data-admin-main]');
@@ -77,11 +81,12 @@ function noAccess(main) {
   main.innerHTML = html`<div class="container page narrow"><div class="empty card"><div class="empty-ico">${ic('lock', { size: 28 })}</div>
     <h1>${t('admin.no_access')}</h1><p class="muted">${t('admin.no_access_text')}</p>
     <details class="bootstrap"><summary>${t('admin.bootstrap_title')}</summary><p class="muted small">${t('admin.bootstrap_text')}</p>
-      <form class="form" novalidate>${field({ name: 'token', label: t('admin.bootstrap_token'), type: 'password', required: true, autocomplete: 'off' })}<button class="btn btn-primary" type="submit">${t('admin.bootstrap_go')}</button></form></details></div></div>`;
+      <form class="form" novalidate>${field({ name: 'token', label: t('admin.bootstrap_token'), type: 'password', required: true, autocomplete: 'off' })}<button class="btn btn-primary" type="submit">${t('admin.bootstrap_go')}</button></form></details>
+    <button type="button" class="btn btn-ghost" data-logout>${ic('logout', { size: 18 })} ${t('nav.logout')}</button></div></div>`;
   onSubmit(main.querySelector('form'), async (data) => {
     await api('admin/bootstrap', { method: 'POST', body: data });
     toast(t('admin.bootstrap_done'), 'success');
-    navigate('/admin', { replace: true });
+    navigate(A || '/', { replace: true });
   });
 }
 
@@ -92,8 +97,8 @@ async function dashboard(el) {
   const { stats } = await api('admin/dashboard');
   const tile = (k, i, href) => html`<a class="stat card" href="${href}" data-link><span class="tile-ico sky">${ic(i)}</span><span class="stat-n">${formatNumber(stats[k])}</span><span class="muted small">${t(`admin.stats.${k}`)}</span></a>`;
   el.innerHTML = html`${head(t('admin.m.dashboard'))}<div class="stat-grid">
-    ${tile('users', 'users', '/admin/users')}${tile('users_7d', 'sparkles', '/admin/users')}${tile('games', 'gamepad', '/admin/games')}${tile('news', 'news', '/admin/news')}
-    ${tile('giftcodes', 'gift', '/admin/giftcodes')}${tile('open_tickets', 'ticket', '/admin/tickets')}${tile('pending_recovery', 'key', '/admin/recovery')}${tile('deletion_requests', 'trash', '/admin/users?status=deletion_requested')}
+    ${tile('users', 'users', `${A}/users`)}${tile('users_7d', 'sparkles', `${A}/users`)}${tile('games', 'gamepad', `${A}/games`)}${tile('news', 'news', `${A}/news`)}
+    ${tile('giftcodes', 'gift', `${A}/giftcodes`)}${tile('open_tickets', 'ticket', `${A}/tickets`)}${tile('pending_recovery', 'key', `${A}/recovery`)}${tile('deletion_requests', 'trash', `${A}/users?status=deletion_requested`)}
   </div><p class="muted small">${t('admin.stats_note')}</p>`;
 }
 
@@ -113,21 +118,21 @@ async function contentList(el, entity) {
     if (c === 'category') return t(`news_cat.${v}`);
     return v ?? '';
   };
-  el.innerHTML = html`${head(t(`admin.m.${entity}`), html`<a class="btn btn-primary" href="/admin/${entity}/new" data-link>${ic('plus', { size: 18 })} ${t('admin.new')}</a>`)}
+  el.innerHTML = html`${head(t(`admin.m.${entity}`), html`<a class="btn btn-primary" href="${A}/${entity}/new" data-link>${ic('plus', { size: 18 })} ${t('admin.new')}</a>`)}
     ${entity === 'giftcodes' ? html`<div class="notice card small">${ic('info', { size: 18 })}<p>${t('admin.giftcode_rule')}</p></div>` : ''}
     <form class="filters card" data-filter><div class="search-box">${ic('search', { size: 18 })}<input type="search" name="q" value="${qp.get('q') || ''}" placeholder="${t('common.search')}" aria-label="${t('common.search')}"></div>
       ${Array.isArray(statuses) ? html`<select name="status" aria-label="${t('admin.f.status')}"><option value="">${t('common.all')}</option>${statuses.map((s) => html`<option value="${s}" ${raw(qp.get('status') === s ? 'selected' : '')}>${t(`admin.status.${s}`)}</option>`)}</select>` : ''}
       <button class="btn btn-ghost" type="submit">${t('common.apply')}</button></form>
     ${data.items.length ? html`<div class="table-wrap card"><table class="table"><thead><tr>${LIST_COLS[entity].map((c) => html`<th>${label(c)}</th>`)}${entity !== 'games' && entity !== 'help_categories' ? html`<th>${label('game_id')}</th>` : ''}<th></th></tr></thead>
       <tbody>${data.items.map((r) => html`<tr>${LIST_COLS[entity].map((c) => html`<td>${cell(r, c)}</td>`)}${entity !== 'games' && entity !== 'help_categories' ? html`<td>${gameName[r.game_id] || '—'}</td>` : ''}
-        <td class="row-actions"><a class="btn btn-ghost btn-sm" href="/admin/${entity}/${r.id}" data-link>${ic('edit', { size: 16 })} ${t('common.edit')}</a></td></tr>`)}</tbody></table></div>`
+        <td class="row-actions"><a class="btn btn-ghost btn-sm" href="${A}/${entity}/${r.id}" data-link>${ic('edit', { size: 16 })} ${t('common.edit')}</a></td></tr>`)}</tbody></table></div>`
       : emptyState(t('admin.empty'), '', 'list')}
     ${pager(data.page, data.per, data.total, location.pathname + location.search)}`;
   el.querySelector('[data-filter]').addEventListener('submit', (e) => {
     e.preventDefault();
     const p = new URLSearchParams();
     for (const [k, v] of new FormData(e.target)) if (v) p.set(k, v);
-    navigate(`/admin/${entity}${p.toString() ? '?' + p : ''}`);
+    navigate(`${A}/${entity}${p.toString() ? '?' + p : ''}`);
   });
 }
 
@@ -152,11 +157,11 @@ async function contentForm(el, entity, id) {
     if (type === 'url') return field({ ...common, type: 'url', placeholder: 'https://', hint: t('admin.hint_url') });
     return field({ ...common, hint: k === 'slug' ? t('admin.hint_slug') : k === 'code' ? t('admin.hint_code') : k === 'genres' || k === 'platforms' ? t(`admin.hint_${k}`) : '' });
   };
-  el.innerHTML = html`<a class="back" href="/admin/${entity}" data-link>${ic('arrowLeft', { size: 18 })} ${t(`admin.m.${entity}`)}</a>
+  el.innerHTML = html`<a class="back" href="${A}/${entity}" data-link>${ic('arrowLeft', { size: 18 })} ${t(`admin.m.${entity}`)}</a>
     ${head(isNew ? t('admin.create_title', { what: t(`admin.m.${entity}`) }) : t('admin.edit_title', { what: t(`admin.m.${entity}`) }),
       isNew ? '' : html`<button class="btn btn-danger btn-sm" type="button" data-delete>${ic('trash', { size: 16 })} ${t('common.delete')}</button>`)}
     <form class="card form" novalidate><div class="form-grid">${F[entity].map(control)}</div>
-      <div class="form-actions"><a class="btn btn-ghost" href="/admin/${entity}" data-link>${t('common.cancel')}</a><button class="btn btn-primary" type="submit">${t('common.save')}</button></div></form>`;
+      <div class="form-actions"><a class="btn btn-ghost" href="${A}/${entity}" data-link>${t('common.cancel')}</a><button class="btn btn-primary" type="submit">${t('common.save')}</button></div></form>`;
   onSubmit(el.querySelector('form'), async (data) => {
     const body = {};
     for (const [k, type] of F[entity]) {
@@ -169,11 +174,11 @@ async function contentForm(el, entity, id) {
     else await api(`admin/content/${entity}/${id}`, { method: 'PUT', body });
     state.homeCache = null;
     toast(t('common.saved'), 'success');
-    navigate(`/admin/${entity}`);
+    navigate(`${A}/${entity}`);
   });
   el.querySelector('[data-delete]')?.addEventListener('click', async () => {
     if (!(await confirmDialog(t('common.delete'), t('admin.delete_confirm'), { danger: true, confirm: t('common.delete') }))) return;
-    try { await api(`admin/content/${entity}/${id}`, { method: 'DELETE' }); state.homeCache = null; toast(t('admin.deleted'), 'success'); navigate(`/admin/${entity}`); }
+    try { await api(`admin/content/${entity}/${id}`, { method: 'DELETE' }); state.homeCache = null; toast(t('admin.deleted'), 'success'); navigate(`${A}/${entity}`); }
     catch (e) { toast(errorText(e), 'error'); }
   });
 }
@@ -195,7 +200,7 @@ async function users(el) {
     ${pager(data.page, data.per, data.total, location.pathname + location.search)}`;
   el.querySelector('[data-filter]').addEventListener('submit', (e) => {
     e.preventDefault(); const p = new URLSearchParams(); for (const [k, v] of new FormData(e.target)) if (v) p.set(k, v);
-    navigate(`/admin/users${p.toString() ? '?' + p : ''}`);
+    navigate(`${A}/users${p.toString() ? '?' + p : ''}`);
   });
   el.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
@@ -221,9 +226,9 @@ async function tickets(el, rest) {
   const data = await api(`admin/tickets?${qp}`);
   const statuses = ['active', 'open', 'in_review', 'waiting_for_player', 'resolved', 'closed'];
   el.innerHTML = html`${head(t('admin.m.tickets'))}
-    <div class="chips">${statuses.map((s) => html`<a class="chip ${qp.get('status') === s ? 'on' : ''}" href="/admin/tickets?status=${s}" data-link>${s === 'active' ? t('admin.active') : t(`tickets.status_${s}`)}</a>`)}</div>
+    <div class="chips">${statuses.map((s) => html`<a class="chip ${qp.get('status') === s ? 'on' : ''}" href="${A}/tickets?status=${s}" data-link>${s === 'active' ? t('admin.active') : t(`tickets.status_${s}`)}</a>`)}</div>
     ${data.items.length ? html`<div class="table-wrap card"><table class="table"><thead><tr><th>${t('tickets.ref')}</th><th>${t('fields.subject')}</th><th>${t('fields.category')}</th><th>${t('fields.game')}</th><th>UID</th><th>${t('tickets.status')}</th><th>${t('admin.assigned')}</th><th>${t('tickets.updated')}</th></tr></thead>
-      <tbody>${data.items.map((x) => html`<tr><td><a href="/admin/tickets/${x.ref}" data-link>${x.ref}</a></td><td>${x.subject}</td><td>${t(`tickets.cat_${x.category}`)}</td><td>${x.game_title || '—'}</td><td><code>${x.user_uid}</code></td>
+      <tbody>${data.items.map((x) => html`<tr><td><a href="${A}/tickets/${x.ref}" data-link>${x.ref}</a></td><td>${x.subject}</td><td>${t(`tickets.cat_${x.category}`)}</td><td>${x.game_title || '—'}</td><td><code>${x.user_uid}</code></td>
         <td><span class="badge status-${x.status}">${t(`tickets.status_${x.status}`)}</span></td><td>${x.assigned_username || '—'}</td><td>${formatDateTime(x.updated_at)}</td></tr>`)}</tbody></table></div>`
       : emptyState(t('admin.empty'), '', 'ticket')}
     ${pager(data.page, data.per, data.total, location.pathname + location.search)}`;
@@ -231,7 +236,7 @@ async function tickets(el, rest) {
 
 async function ticketView(el, ref) {
   const { ticket: tk, messages } = await api(`admin/tickets/${ref}`);
-  el.innerHTML = html`<a class="back" href="/admin/tickets" data-link>${ic('arrowLeft', { size: 18 })} ${t('admin.m.tickets')}</a>
+  el.innerHTML = html`<a class="back" href="${A}/tickets" data-link>${ic('arrowLeft', { size: 18 })} ${t('admin.m.tickets')}</a>
     <section class="card"><div class="row-between"><div><p class="muted small">${tk.ref} · ${t(`tickets.cat_${tk.category}`)} · ${tk.game_title || '—'}</p><h1 class="h2">${tk.subject}</h1>
       <p class="small">${t('admin.player')}: <strong>${tk.user_display_name}</strong> (@${tk.user_username}, UID <code>${tk.user_uid}</code>)${tk.ingame_uid ? html` · ${t('fields.ingame_uid')}: <code>${tk.ingame_uid}</code>` : ''}</p></div>
       <span class="badge status-${tk.status}">${t(`tickets.status_${tk.status}`)}</span></div>
@@ -259,7 +264,7 @@ async function recovery(el) {
   const vBadge = (v) => html`<span class="badge ${v === 'matched' ? 'badge-ok' : 'badge-warn'}">${t(`admin.verify.${v}`)}</span>`;
   el.innerHTML = html`${head(t('admin.m.recovery'))}
     <div class="notice card warn small">${ic('shield', { size: 18 })}<p>${t('admin.recovery_rules')}</p></div>
-    <div class="chips">${['open', 'completed', 'rejected', 'all'].map((s) => html`<a class="chip ${status === s ? 'on' : ''}" href="/admin/recovery?status=${s}" data-link>${t(`admin.rstatus.${s}`)}</a>`)}</div>
+    <div class="chips">${['open', 'completed', 'rejected', 'all'].map((s) => html`<a class="chip ${status === s ? 'on' : ''}" href="${A}/recovery?status=${s}" data-link>${t(`admin.rstatus.${s}`)}</a>`)}</div>
     ${items.length ? html`<div class="rec-list">${items.map((r) => html`<article class="card rec-card">
       <div class="row-between"><div><h3><code>${r.id}</code></h3><p class="muted small">${formatDateTime(r.created_at)} · ${t('admin.expires')} ${formatDateTime(r.expires_at)}</p></div><span class="badge status-${r.status}">${t(`admin.rstatus.${r.status}`)}</span></div>
       <dl class="kv small">
@@ -331,12 +336,12 @@ async function staff(el) {
       </div><p class="hint">${t('admin.grant_hint')}</p><button class="btn btn-primary" type="submit">${t('admin.grant')}</button></form></section>`;
   onSubmit(el.querySelector('form'), async (data) => {
     await api(`admin/staff/${encodeURIComponent(data.uid.trim().toUpperCase())}`, { method: 'POST', body: { role: data.role } });
-    toast(t('common.saved'), 'success'); navigate('/admin/staff', { replace: true });
+    toast(t('common.saved'), 'success'); navigate(`${A}/staff`, { replace: true });
   });
   el.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-revoke]'); if (!b) return;
     if (!(await confirmDialog(t('admin.revoke'), b.dataset.revoke, { danger: true }))) return;
-    try { await api(`admin/staff/${b.dataset.revoke}`, { method: 'POST', body: { role: 'none' } }); navigate('/admin/staff', { replace: true }); }
+    try { await api(`admin/staff/${b.dataset.revoke}`, { method: 'POST', body: { role: 'none' } }); navigate(`${A}/staff`, { replace: true }); }
     catch (err) { toast(errorText(err), 'error'); }
   });
 }
@@ -349,9 +354,9 @@ async function audit(el) {
     <form class="filters card" data-filter><div class="search-box">${ic('search', { size: 18 })}<input type="search" name="action" value="${qp.get('action') || ''}" placeholder="${t('admin.audit_filter')}" aria-label="${t('admin.audit_filter')}"></div><button class="btn btn-ghost" type="submit">${t('common.apply')}</button></form>
     <div class="table-wrap card"><table class="table"><thead><tr><th>${t('admin.time')}</th><th>${t('admin.actor')}</th><th>${t('admin.action')}</th><th>${t('admin.target')}</th><th>${t('admin.detail')}</th></tr></thead>
     <tbody>${items.map((a) => html`<tr><td>${formatDateTime(a.created_at)}</td><td>${a.actor_username ? html`${a.actor_username} <code>${a.actor_uid}</code>` : '—'}</td><td><code>${a.action}</code></td><td>${a.target}</td><td class="small">${a.detail}</td></tr>`)}</tbody></table></div>
-    <nav class="pager">${page > 1 ? html`<a class="btn btn-ghost" data-link href="/admin/audit?${new URLSearchParams({ ...Object.fromEntries(qp), page: page - 1 })}">${t('common.prev')}</a>` : ''}${items.length === per ? html`<a class="btn btn-ghost" data-link href="/admin/audit?${new URLSearchParams({ ...Object.fromEntries(qp), page: page + 1 })}">${t('common.next')}</a>` : ''}</nav>`;
+    <nav class="pager">${page > 1 ? html`<a class="btn btn-ghost" data-link href="${A}/audit?${new URLSearchParams({ ...Object.fromEntries(qp), page: page - 1 })}">${t('common.prev')}</a>` : ''}${items.length === per ? html`<a class="btn btn-ghost" data-link href="${A}/audit?${new URLSearchParams({ ...Object.fromEntries(qp), page: page + 1 })}">${t('common.next')}</a>` : ''}</nav>`;
   el.querySelector('[data-filter]').addEventListener('submit', (e) => {
-    e.preventDefault(); const v = e.target.action.value.trim(); navigate(`/admin/audit${v ? `?action=${encodeURIComponent(v)}` : ''}`);
+    e.preventDefault(); const v = e.target.action.value.trim(); navigate(`${A}/audit${v ? `?action=${encodeURIComponent(v)}` : ''}`);
   });
 }
 
