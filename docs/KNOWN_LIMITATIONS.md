@@ -1,0 +1,25 @@
+# Status, test results & known limitations
+
+## Test results (run 2026-12-10, `npm test`, Node 22)
+**46 tests, 46 passed, 0 failed.** Covered: registration & validation, case-insensitive username uniqueness, UID regex/alphabet/uniformity, UID collision retry & rollback, UID never reused after deletion, DB-level UID format checks, login (generic errors, suspension), brute-force limit, session idle/absolute expiry, hashed session tokens, password change + session revocation, secondary password (re-auth, ≠ primary, hashed, can't log in), UID/created date immutability, CSRF origin/content-type, recovery request anti-enumeration, creation-date verification, recovery RBAC (Support can't issue, attestation required), full recovery + session revocation + replay refusal, 10-min expiry, 5-attempt lock & reissue invalidation, self-approval block, gift code visibility (draft/hidden/archived/future never public), codes of hidden games private, gift code validation/duplicates, news scheduling, CMS RBAC, audit logging without secrets, game search/filter/pagination, URL validation, migrations create all tables (no DROP), ticket isolation, ticket lifecycle, support-assignment isolation, role hierarchy & Owner protection, Owner bootstrap once, real dashboard counts, deletion + UID tombstone, English default (even with a Vietnamese browser), VI switching & persistence, invalid stored locale → EN, content EN fallback, en/vi key parity, every UI key and API error code translated.
+
+Also verified manually in a local `wrangler pages dev` + local D1 run with Chromium: migrations apply, register → UID shown, Owner bootstrap, publish gift code in admin → visible publicly; 20 routes × 7 viewports (360×800 … 1920×1080) with no horizontal overflow and no console errors; EN/VI and light/dark.
+
+## Working
+Everything in the deliverables list is implemented in code: homepage (concept layout), games directory/detail, news, events, gift codes, help/FAQ, legal drafts, registration, 5-char UID, login/logout/sessions, account overview/settings/security, secondary password, Fanpage-assisted recovery + admin code issuing, support tickets, admin panel (dashboard, CMS, users, tickets, recovery, staff roles, audit logs, settings), D1 migrations, EN/VI.
+
+## Pending Owner input
+- **Fanpage URL, support email, company address** — empty until set in Admin › Website settings (the site hides them rather than inventing values).
+- **Legal pages** (Privacy, Terms, Data deletion) are drafts and need legal review.
+- **Game content/art** — no games are published in the production DB; add them in Admin. `seed/dev_sample.sql` is preview-only.
+- **Cloudflare setup & domain** — not provisioned; see DEPLOYMENT.md (needs approval).
+
+## Limitations
+- Rate limiting is a D1 fixed window (no Turnstile yet). Turnstile can be added on register/login/recovery if abuse appears.
+- No image upload (R2 is out of scope); admins paste https URLs or commit images under `public/assets/`.
+- Article bodies are plain text (paragraphs/line breaks), not rich text/Markdown.
+- Help-center search uses SQL `LIKE` (fine at this scale; no full-text index).
+- Account deletion is a request processed by an Admin (not instant self-service).
+- Google Fonts is loaded from fonts.googleapis.com; self-host it if you want zero third-party requests.
+- The game card/banner placeholders use a gradient + icon when no art is uploaded.
+- Not tested on physical iOS/Android devices — only Chromium emulation of the listed viewports.

@@ -1,0 +1,211 @@
+{
+  "meta": {
+    "title": "UniSoftGo — Official Game Publisher Portal",
+    "description": "UniSoftGo is a video game publisher based in the United States. Official games, news, events, gift codes and player support."
+  },
+  "nav": {
+    "home": "Home", "home_aria": "UniSoftGo home", "games": "Games", "news": "News", "events": "Events", "giftcodes": "Gift Codes",
+    "help": "Help Center", "faq": "FAQ", "account": "Account", "menu": "Menu", "primary": "Main navigation", "secondary": "More pages",
+    "login": "Sign in", "register": "Create account", "logout": "Sign out", "my_account": "My account", "account_overview": "Overview",
+    "security": "Security", "tickets": "Support tickets", "settings": "Settings", "admin": "Admin panel", "explore": "Explore",
+    "company": "Company", "about": "About UniSoftGo", "contact": "Contact", "terms": "Terms of Service", "privacy": "Privacy Policy",
+    "data_deletion": "Data deletion"
+  },
+  "common": {
+    "close": "Close", "cancel": "Cancel", "confirm": "Confirm", "save": "Save changes", "saved": "Saved", "delete": "Delete", "edit": "Edit",
+    "done": "Done", "retry": "Try again", "apply": "Apply", "all": "All", "new": "NEW", "view_all": "View all", "search": "Search",
+    "language": "Language", "light_mode": "Light mode", "dark_mode": "Dark mode", "copied": "Copied!", "copied_toast": "Copied to clipboard",
+    "show_password": "Show password", "hide_password": "Hide password", "pagination": "Pagination", "prev": "Previous", "next": "Next",
+    "page_of": "Page {page} of {pages}", "vi_fallback": "Vietnamese version not available — showing the English original."
+  },
+  "home": {
+    "hero_eyebrow": "U.S. game publisher", "hero_tagline": "Official home of UniSoftGo games — news, events, gift codes and player support in one place.",
+    "explore": "Explore games", "details": "View details", "play_now": "Play now", "featured_banner": "Featured", "slide": "Slide {n}",
+    "quick_actions": "Quick actions", "support_tickets": "Support tickets", "featured_games": "Featured games",
+    "no_games_title": "Our first titles are on the way", "no_games_text": "Official games will appear here as soon as they are announced.",
+    "quick_codes": "Quick gift codes", "enter_game": "Enter game name", "get_codes": "Get codes",
+    "news_events": "News & events", "no_news_title": "No announcements yet", "no_news_text": "Official news will be posted here.",
+    "current_events": "Current & upcoming events", "need_help": "Need a hand?", "need_help_text": "Browse guides in the Help Center or open a support ticket — our team will get back to you."
+  },
+  "games": {
+    "lead": "Every game published by UniSoftGo.", "search": "Search games", "filter_genre": "Filter by genre", "filter_platform": "Platform",
+    "filter_release": "Release status", "all_platforms": "All platforms", "all_status": "Any status", "none": "No games found",
+    "none_text": "Try a different search or filter.", "about": "About the game", "no_description": "A description will be added soon.",
+    "screenshots": "Screenshots", "screenshot_of": "Screenshot of {title}", "status": "Status", "platforms": "Platforms", "version": "Version",
+    "downloads": "Official downloads", "trailer": "Watch trailer"
+  },
+  "release": { "in_development": "In development", "coming_soon": "Coming soon", "beta": "Beta", "released": "Released", "discontinued": "Discontinued" },
+  "platform": { "ios": "iOS", "android": "Android", "pc": "PC", "web": "Web" },
+  "news_cat": { "announcement": "Announcement", "update": "Game update", "patch_notes": "Patch notes", "maintenance": "Maintenance", "developer": "Developer notes" },
+  "events": {
+    "lead": "Official events from UniSoftGo games. Rewards are delivered by each game — not by this website.",
+    "current": "Happening now", "upcoming": "Upcoming", "past": "Past", "ongoing": "Ongoing", "none": "No events here",
+    "none_text": "Check back soon for new events.", "how_to": "How to take part", "rules": "Rules", "rewards": "Rewards",
+    "disclaimer": "Rewards are announced by the game team and delivered inside the game."
+  },
+  "giftcodes": {
+    "lead": "Shared gift codes published by the official UniSoftGo team. Copy a code, then redeem it inside the matching game.",
+    "disclaimer": "Copying a code does not redeem it. Each game decides whether a code is valid, its rewards and limits. Expiry dates are as reported by the game team.",
+    "copy": "Copy", "how_to_redeem": "How to redeem", "published": "Published", "expires": "Reported expiry", "no_expiry": "Not specified",
+    "status_active": "Active", "status_expired": "Expired", "none": "No gift codes right now", "none_text": "New codes are posted here when games release them."
+  },
+  "help": {
+    "search": "Search help articles", "articles_n": "{n} articles", "results_for": "Results for “{q}”", "in_category": "Articles",
+    "all_articles": "All articles", "none": "No articles found", "none_text": "Try other keywords or open a support ticket.",
+    "still_need": "Still need help?", "still_need_text": "Open a ticket and our support team will reply on this website."
+  },
+  "search": { "title": "Search UniSoftGo", "placeholder": "Search games and help…", "hint": "Type at least 2 characters.", "none": "Nothing found." },
+  "footer": {
+    "play_note": "Play responsibly. Take regular breaks — playing more than 180 minutes a day can affect your health.",
+    "explore": "Explore", "support": "Support", "policies": "Policies", "company": "Company",
+    "publisher_line": "Video game publisher based in the United States 🇺🇸", "address": "Address", "email": "Support email",
+    "fanpage": "Official Fanpage", "rights": "All rights reserved.", "terms_short": "Terms", "privacy_short": "Privacy"
+  },
+  "auth": {
+    "register_title": "Create your UniSoftGo account", "register_sub": "No email needed. You'll get a unique 5-character UID.",
+    "website_only": "This is a website account for support and security features. It is not a game account and cannot be used to sign in to games.",
+    "accept_terms_html": "I agree to the <a href=\"/terms\" target=\"_blank\">Terms of Service</a> and <a href=\"/privacy\" target=\"_blank\">Privacy Policy</a>.",
+    "create_account": "Create account", "have_account": "Already have an account?", "no_account": "New to UniSoftGo?",
+    "login_title": "Welcome back", "login_sub": "Sign in with your website username.", "forgot": "Forgot password?",
+    "welcome": "Welcome! Your UID is {uid}.", "signed_in": "Signed in", "logged_out": "Signed out"
+  },
+  "fields": {
+    "display_name": "Display name", "username": "Username", "password": "Password", "confirm_password": "Confirm password",
+    "current_password": "Current password", "new_password": "New password", "confirm_new_password": "Confirm new password",
+    "secondary_password": "Secondary security password", "creation_date": "Account creation date", "request_id": "Recovery Request ID",
+    "recovery_code": "Recovery code", "game": "Game", "category": "Category", "subject": "Subject", "description": "Description",
+    "ingame_uid": "In-game UID (optional)"
+  },
+  "hints": {
+    "display_name": "2–32 characters. Shown publicly.", "username": "4–24 letters, numbers, dot or underscore. Used to sign in; cannot be changed.",
+    "password": "At least 10 characters with letters and numbers.", "creation_date": "The date (UTC) you created your website account.",
+    "recovery_code": "The one-time code from our official Fanpage. Valid for 10 minutes.", "secondary": "Must be different from your main password.",
+    "description": "Describe what happened, when, and what you have tried.", "ingame_uid": "Your player ID inside the game, if relevant. Never share passwords."
+  },
+  "account": {
+    "hello": "Hi, {name}", "uid": "Your UID", "uid_hint": "Your public, permanent account ID. It is not a password.",
+    "details": "Account details", "created": "Created", "status": "Status", "secondary": "Secondary password", "secondary_on": "Enabled",
+    "secondary_off": "Not set — set it up", "role": "Staff role", "status_active": "Active", "status_suspended": "Suspended",
+    "status_deletion_requested": "Deletion requested", "deletion_pending": "You have requested account deletion. Our team will process it soon.",
+    "cancel_deletion": "Cancel request", "deletion_cancelled": "Deletion request cancelled"
+  },
+  "security": {
+    "change_password": "Change password", "change_password_note": "Other devices will be signed out.", "update_password": "Update password",
+    "password_updated": "Password updated", "secondary_title": "Secondary security password",
+    "secondary_text": "An extra password that helps prove you own this account during password recovery. It cannot be used to sign in.",
+    "new_secondary": "New secondary password", "set_secondary": "Set secondary password", "change_secondary": "Change secondary password",
+    "secondary_saved": "Secondary password saved",
+    "secondary_warning": "Never send this password to anyone — including UniSoftGo staff or our Fanpage. You only type it on this website."
+  },
+  "settings": {
+    "profile": "Profile", "username_locked": "Usernames cannot be changed.", "sessions": "Active sessions", "unknown_device": "Unknown device",
+    "last_active": "Last active", "this_device": "This device", "logout_others": "Sign out other sessions", "logged_out_others": "Other sessions signed out",
+    "delete_title": "Delete account", "delete_text": "Request permanent deletion of your website account. Your UID will never be reused.",
+    "delete_button": "Request deletion", "delete_confirm": "Request permanent deletion of your UniSoftGo website account?", "delete_requested": "Deletion requested"
+  },
+  "reauth": { "title": "Confirm it's you", "text": "For your security, enter your password to continue.", "confirm": "Continue" },
+  "recovery": {
+    "title": "Forgot password", "sub": "Recover your website account with help from our official Fanpage.",
+    "step1": "Verify", "step2": "Contact Fanpage", "step3": "New password", "choose_method": "How would you like to verify?",
+    "method_secondary": "Secondary security password", "method_secondary_hint": "Checked securely on this website only.",
+    "method_date": "Account creation date", "method_date_hint": "Supporting information; staff may ask for more proof.",
+    "submit": "Create recovery request", "request_created": "Your recovery request has been recorded. Your Recovery Request ID:",
+    "contact_fanpage": "Please contact the official UniSoftGo Facebook Page and provide your Recovery Request ID.",
+    "open_fanpage": "Open official Fanpage", "fanpage_pending": "The official Fanpage link will be published here by UniSoftGo. Until then, please keep your Request ID.",
+    "warn_never_share": "Never send any password to anyone, including our staff.", "warn_review": "Staff will review your request and may ask for more proof of ownership.",
+    "warn_expiry": "Requests expire after 7 days. Recovery codes expire 10 minutes after they are issued.",
+    "have_code": "I have a recovery code", "enter_code_title": "Reset your password", "enter_code_sub": "Enter the one-time code you received from our official Fanpage.",
+    "set_password": "Set new password", "start_over": "Start a new request", "done": "Password reset. Please sign in with your new password."
+  },
+  "tickets": {
+    "new": "New ticket", "lead": "Track your requests to the UniSoftGo support team.", "ref": "Ticket", "status": "Status", "updated": "Updated",
+    "none": "No tickets yet", "none_text": "Open a ticket whenever you need help.", "no_game": "General / not game-specific",
+    "submit": "Submit ticket", "created": "Ticket {ref} created", "reply": "Add a reply", "send": "Send", "close": "Close ticket",
+    "close_confirm": "Close this ticket? You won't be able to reply afterwards.", "closed_note": "This ticket is closed.",
+    "never_share": "Never include passwords or recovery codes in a ticket.",
+    "cat_account": "Website account", "cat_bug": "Bug report", "cat_technical": "Technical issue", "cat_purchase": "Purchase / in-app payment",
+    "cat_report": "Report a player or content", "cat_other": "Other",
+    "status_open": "Open", "status_in_review": "In review", "status_waiting_for_player": "Waiting for you", "status_resolved": "Resolved", "status_closed": "Closed"
+  },
+  "roles": { "owner": "Owner", "admin": "Admin", "moderator": "Moderator", "support": "Support" },
+  "contact": {
+    "tickets": "Support ticket", "tickets_text": "Best for game and account questions.", "fanpage": "Official Fanpage", "open_fanpage": "Open Fanpage",
+    "email": "Email", "pending": "Will be published by UniSoftGo soon."
+  },
+  "legal": { "draft_notice": "Draft pending review by UniSoftGo. Content may change before final publication.", "updated": "Last updated: {date}" },
+  "admin": {
+    "no_access": "Staff only", "no_access_text": "Your account doesn't have a staff role.", "bootstrap_title": "First-time Owner setup",
+    "bootstrap_text": "Only for the site owner during initial setup. Requires the secret bootstrap token configured in Cloudflare.",
+    "bootstrap_token": "Bootstrap token", "bootstrap_go": "Become Owner", "bootstrap_done": "Owner role granted",
+    "m": {
+      "dashboard": "Dashboard", "games": "Games", "news": "News", "events": "Events", "giftcodes": "Gift codes", "help_articles": "Help articles",
+      "help_categories": "Help categories", "users": "Website users", "tickets": "Support tickets", "recovery": "Password recovery",
+      "staff": "Staff & roles", "audit": "Audit logs", "settings": "Website settings"
+    },
+    "stats": {
+      "users": "Website accounts", "users_7d": "New in last 7 days", "games": "Published games", "news": "Live news posts", "giftcodes": "Live gift codes",
+      "open_tickets": "Active tickets", "pending_recovery": "Pending recovery requests", "deletion_requests": "Deletion requests"
+    },
+    "stats_note": "Figures are counted live from the database.",
+    "new": "New", "empty": "Nothing here yet.", "create_title": "New · {what}", "edit_title": "Edit · {what}",
+    "delete_confirm": "Delete this item permanently? Prefer Archive/Hide for published content.", "deleted": "Deleted",
+    "giftcode_rule": "Only paste codes that already exist in the game's own admin tool. This site never creates, validates or redeems codes. Don't publish batches of single-use codes.",
+    "hint_lines": "One https:// URL per line.", "hint_vi": "Optional. English is shown if empty.", "hint_local_time": "Your local time; stored in UTC.",
+    "hint_url": "https:// link or /assets/… path.", "hint_slug": "Leave empty to generate from the title.", "hint_code": "Copy exactly from the game's admin tool.",
+    "hint_genres": "Comma separated, e.g. RPG, Puzzle", "hint_platforms": "Comma separated: ios, android, pc, web",
+    "hint_fanpage": "Must be a facebook.com link. Shown on Contact and Forgot Password.", "hint_address": "Leave empty until the official address is confirmed.",
+    "f": {
+      "title": "Title", "slug": "URL slug", "status": "Status", "release_status": "Release status", "featured": "Featured on homepage", "is_new": "Show NEW badge",
+      "sort_order": "Sort order", "genres": "Genres", "platforms": "Platforms", "logo_url": "Logo / icon URL", "cover_url": "Card cover URL (portrait)",
+      "banner_url": "Banner URL (wide)", "description_en": "Description (EN)", "description_vi": "Description (VI)", "screenshots": "Screenshot URLs",
+      "trailer_url": "Trailer URL", "version": "Version", "play_url": "Play / official site URL", "download_links_ios": "App Store URL",
+      "download_links_android": "Google Play URL", "download_links_pc": "PC download URL", "download_links_web": "Web game URL",
+      "title_en": "Title (EN)", "title_vi": "Title (VI)", "category": "Category", "game_id": "Game", "publish_at": "Publish at", "image_url": "Image URL",
+      "summary_en": "Summary (EN)", "summary_vi": "Summary (VI)", "body_en": "Body (EN)", "body_vi": "Body (VI)", "starts_at": "Starts", "ends_at": "Ends",
+      "how_to_en": "How to take part (EN)", "how_to_vi": "How to take part (VI)", "rules_en": "Rules (EN)", "rules_vi": "Rules (VI)",
+      "rewards_en": "Rewards info (EN)", "rewards_vi": "Rewards info (VI)", "code": "Gift code", "expires_at": "Reported expiry",
+      "instructions_en": "Redeem instructions (EN)", "instructions_vi": "Redeem instructions (VI)", "category_id": "Help category", "is_faq": "Show in FAQ",
+      "name_en": "Name (EN)", "name_vi": "Name (VI)", "fanpage_url": "Official Fanpage URL", "contact_email": "Support email", "company_name": "Company name",
+      "company_location": "Location", "company_address": "Registered address", "maintenance_notice_en": "Site notice (EN)", "maintenance_notice_vi": "Site notice (VI)"
+    },
+    "status": { "draft": "Draft", "scheduled": "Scheduled", "published": "Published", "hidden": "Hidden", "archived": "Archived" },
+    "user_search": "UID, username or display name", "suspend": "Suspend", "reactivate": "Reactivate", "delete_user_confirm": "Permanently delete account {uid}? This cannot be undone.",
+    "active": "Active", "assigned": "Assigned to", "player": "Player", "staff_reply": "Reply to player", "keep_assignment": "Keep current",
+    "assign_me": "Assign to me", "unassign": "Unassign",
+    "recovery_rules": "Never approve based only on a creation date, public UID or an unsolicited message. Ask for more evidence; deny or defer if ownership is unclear. Never ask for passwords.",
+    "rstatus": { "open": "Open", "pending": "Pending", "needs_info": "Needs info", "approved": "Code issued", "rejected": "Rejected", "completed": "Completed", "expired": "Expired", "all": "All" },
+    "verify": { "matched": "Matched", "not_matched": "Did not match", "no_account": "No account", "locked": "Too many attempts" },
+    "methods": { "creation_date": "Creation date", "secondary_password": "Secondary password" },
+    "expires": "expires", "account": "Account", "no_account": "No matching account", "method": "Verification", "same_ip": "Requests from same network (24h)",
+    "note": "Staff note", "request_info": "Request more info", "reject": "Reject", "issue_code": "Issue recovery code",
+    "issue_warning": "Only issue a code after you have verified ownership with additional evidence. The code is shown once, expires in 10 minutes and must be sent only to the verified owner via the official Fanpage.",
+    "evidence_note": "Evidence reviewed", "evidence_hint": "Describe how ownership was verified (min. 10 characters).",
+    "ownership_check": "I confirm the account owner has been reliably verified.", "code_ready": "Recovery code issued",
+    "code_once": "Send this code only to the verified owner. It will not be shown again.", "code_expires": "Expires at {time}.",
+    "revoke": "Remove role", "grant_role": "Grant a staff role", "grant": "Grant role", "grant_hint": "The user is signed out so the new role applies at next sign-in.",
+    "audit_filter": "Filter by action prefix, e.g. recovery.", "time": "Time", "actor": "Actor", "action": "Action", "target": "Target", "detail": "Detail",
+    "settings_owner_only": "Only the Owner can change website settings."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.", "network_error": "Network error — check your connection.", "server_error": "Server error. Please try again later.",
+    "not_found": "Not found.", "not_found_title": "Page not found", "not_found_text": "The page you're looking for doesn't exist or was moved.",
+    "load_failed_title": "Couldn't load this page", "forbidden": "You don't have permission to do that.", "auth_required": "Please sign in first.",
+    "rate_limited": "Too many attempts. Please wait a while and try again.", "invalid_credentials": "Incorrect username or password.",
+    "account_suspended": "This account is suspended. Please contact support.", "field_required": "This field is required.",
+    "field_too_short": "Too short (minimum {min}).", "field_too_long": "Too long (maximum {max}).", "invalid_field": "Invalid value.",
+    "invalid_username": "Use 4–24 letters, numbers, dots or underscores.", "username_taken": "That username is already taken.",
+    "password_too_short": "Password must be at least {min} characters.", "password_too_weak": "Use both letters and numbers.",
+    "password_mismatch": "Passwords don't match.", "password_contains_username": "Password must not contain your username.",
+    "terms_required": "Please accept the Terms of Service.", "invalid_password": "Incorrect password.", "reauth_required": "Please confirm your password.",
+    "secondary_same_as_primary": "Must be different from your main password.", "password_same_as_secondary": "Must be different from your secondary password.",
+    "invalid_or_expired_code": "This code is invalid, expired or already used.", "uid_space_exhausted": "Registration is temporarily unavailable.",
+    "invalid_url": "Enter a valid https:// link.", "invalid_giftcode": "Codes may only contain letters, numbers, - and _.",
+    "giftcode_duplicate": "This code is already listed for that game.", "slug_taken": "That URL slug is already used.", "publish_at_required": "Set a publish time for scheduled items.",
+    "end_before_start": "End must be after start.", "in_use": "This item is still referenced by other content.", "ticket_closed": "This ticket is closed.",
+    "owner_exists": "An Owner already exists.", "ownership_confirmation_required": "Confirm that ownership was verified.", "request_has_no_account": "This request has no matching account.",
+    "request_closed": "This request is closed or expired.", "cannot_self_approve": "You can't approve your own request.", "cannot_modify_self": "You can't change your own account here.",
+    "remove_staff_role_first": "Remove the staff role first.", "account_not_active": "Account is not active.", "owner_cannot_delete": "The Owner account can't be deleted.",
+    "database_not_configured": "The database isn't configured yet.", "unsupported_media_type": "Unsupported request.", "bad_origin": "Request blocked.",
+    "try_again": "Please try again.", "payload_too_large": "Content is too large.", "invalid_json": "Invalid request.", "method_not_allowed": "Not allowed."
+  }
+}

@@ -1,0 +1,317 @@
+import { createI18n, t, lang, onLocaleChange, LOCALES } from './i18n.js';
+import { html, raw, ic, api, modal, toast, errorText, setReauthHandler, field, esc } from './ui.js';
+import * as pub from './pages/public.js';
+import * as acct from './pages/account.js';
+
+export const state = { user: undefined, settings: {}, homeCache: null };
+
+const LOGO = (cls = '') => raw(`<picture><source type="image/webp" srcset="/assets/brand/unisoftgo-logo-480.webp 480w, /assets/brand/unisoftgo-logo-960.webp 960w" sizes="(min-width: 1024px) 200px, 150px"><img class="brand-logo ${cls}" src="/assets/brand/unisoftgo-logo-480.png" alt="UniSoftGo" width="480" height="162" decoding="async"></picture>`);
+export const logo = LOGO;
+
+// ───────────── Routes ─────────────
+const ROUTES = [
+  [/^\/$/, pub.home, 'home'],
+  [/^\/games\/?$/, pub.games, 'games'],
+  [/^\/games\/([a-z0-9-]+)\/?$/, pub.gameDetail, 'games'],
+  [/^\/news\/?$/, pub.news, 'news'],
+  [/^\/news\/([a-z0-9-]+)\/?$/, pub.newsDetail, 'news'],
+  [/^\/events\/?$/, pub.events, 'events'],
+  [/^\/events\/([a-z0-9-]+)\/?$/, pub.eventDetail, 'events'],
+  [/^\/giftcodes\/?$/, pub.giftcodes, 'giftcodes'],
+  [/^\/help\/?$/, pub.help, 'help'],
+  [/^\/help\/([a-z0-9-]+)\/?$/, pub.helpArticle, 'help'],
+  [/^\/faq\/?$/, pub.faq, 'help'],
+  [/^\/(about|contact|privacy|terms|data-deletion)\/?$/, pub.staticPage, ''],
+  [/^\/register\/?$/, acct.register, 'account'],
+  [/^\/login\/?$/, acct.login, 'account'],
+  [/^\/forgot-password\/?$/, acct.forgot, 'account'],
+  [/^\/recover\/?$/, acct.recover, 'account'],
+  [/^\/account\/?$/, acct.overview, 'account'],
+  [/^\/account\/settings\/?$/, acct.settings, 'account'],
+  [/^\/account\/security\/?$/, acct.security, 'account'],
+  [/^\/account\/tickets\/?$/, acct.tickets, 'account'],
+  [/^\/account\/tickets\/new\/?$/, acct.newTicket, 'account'],
+  [/^\/account\/tickets\/(T-[A-Z0-9]+)\/?$/, acct.ticketDetail, 'account'],
+  [/^\/admin(\/.*)?$/, async (ctx) => (await import('./pages/admin.js')).admin(ctx), 'admin'],
+];
+
+const NAV_MAIN = [
+  ['/', 'home', 'nav.home'],
+  ['/games', 'gamepad', 'nav.games'],
+  ['/giftcodes', 'gift', 'nav.giftcodes'],
+  ['/news', 'news', 'nav.news'],
+  ['/account', 'user', 'nav.account'],
+];
+const NAV_DESKTOP = [['/', 'nav.home'], ['/games', 'nav.games'], ['/news', 'nav.news'], ['/events', 'nav.events'], ['/giftcodes', 'nav.giftcodes'], ['/help', 'nav.help']];
+
+let currentSection = '';
+let renderToken = 0;
+
+export function navigate(path, { replace = false } = {}) {
+  if (replace) history.replaceState({}, '', path); else history.pushState({}, '', path);
+  render();
+}
+
+async function render() {
+  const token = ++renderToken;
+  const main = document.getElementById('main');
+  const { pathname, searchParams } = new URL(location.href);
+  let match = null;
+  for (const [re, page, section] of ROUTES) {
+    const m = pathname.match(re);
+    if (m) { match = { page, section, params: m.slice(1) }; break; }
+  }
+  currentSection = match?.section ?? '';
+  renderChrome();
+  closeDrawer();
+  document.body.classList.toggle('is-admin', currentSection === 'admin');
+  if (!match) {
+    main.innerHTML = notFound();
+    setTitle(t('errors.not_found_title'));
+    return;
+  }
+  main.setAttribute('aria-busy', 'true');
+  try {
+    await match.page({ main, params: match.params, query: searchParams, isCurrent: () => token === renderToken });
+  } catch (e) {
+    if (token !== renderToken) return;
+    if (e?.status === 404) main.innerHTML = notFound();
+    else main.innerHTML = html`<section class="container page"><div class="empty card"><div class="empty-ico">${ic('alert', { size: 28 })}</div><h1>${t('errors.load_failed_title')}</h1><p class="muted">${errorText(e)}</p><button class="btn btn-primary" type="button" data-reload>${t('common.retry')}</button></div></section>`;
+    console.error(e);
+  } finally {
+    main.removeAttribute('aria-busy');
+  }
+  if (token === renderToken && !location.hash) window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+}
+
+export function setTitle(title) {
+  document.title = title ? `${title} · UniSoftGo` : t('meta.title');
+}
+
+const notFound = () => html`<section class="container page"><div class="empty card">
+  <div class="empty-ico">${ic('flag', { size: 28 })}</div><h1>${t('errors.not_found_title')}</h1>
+  <p class="muted">${t('errors.not_found_text')}</p><a class="btn btn-primary" href="/" data-link>${t('nav.home')}</a></div></section>`;
+
+// ───────────── Chrome: header, nav, footer, drawer ─────────────
+function isActive(href) {
+  const p = location.pathname;
+  return href === '/' ? p === '/' : p === href || p.startsWith(href + '/');
+}
+
+function renderChrome() {
+  const header = document.getElementById('site-header');
+  const dark = document.documentElement.dataset.theme === 'dark';
+  header.innerHTML = html`<div class="header-inner container">
+    <a class="brand" href="/" data-link aria-label="${t('nav.home_aria')}">${LOGO()}</a>
+    <nav class="desk-nav" aria-label="${t('nav.primary')}">
+      ${NAV_DESKTOP.map(([href, key]) => html`<a href="${href}" data-link class="${isActive(href) ? 'active' : ''}" ${raw(isActive(href) ? 'aria-current="page"' : '')}>${t(key)}</a>`)}
+    </nav>
+    <div class="header-actions">
+      <div class="lang-switch" role="group" aria-label="${t('common.language')}">
+        ${ic('globe', { size: 17 })}
+        ${LOCALES.map((l) => html`<button type="button" data-lang="${l}" class="${lang() === l ? 'on' : ''}" aria-pressed="${lang() === l}">${l.toUpperCase()}</button>`)}
+      </div>
+      <button type="button" class="icon-btn" data-search aria-label="${t('common.search')}">${ic('search')}</button>
+      <button type="button" class="icon-btn hide-xs" data-theme-toggle aria-label="${dark ? t('common.light_mode') : t('common.dark_mode')}">${ic(dark ? 'sun' : 'moon')}</button>
+      <button type="button" class="icon-btn icon-btn-solid" data-drawer aria-label="${t('nav.menu')}" aria-expanded="false" aria-controls="drawer">${ic(state.user ? 'user' : 'menu')}</button>
+    </div>
+  </div>`;
+
+  const bottom = document.getElementById('bottom-nav');
+  bottom.innerHTML = html`<div class="bottom-inner">${NAV_MAIN.map(([href, iconName, key], i) => i === 2
+    ? html`<a href="${href}" data-link class="fab-item ${isActive(href) ? 'active' : ''}" ${raw(isActive(href) ? 'aria-current="page"' : '')}><span class="fab">${ic(iconName, { size: 28 })}</span><span class="lbl">${t(key)}</span></a>`
+    : html`<a href="${href}" data-link class="${isActive(href) ? 'active' : ''}" ${raw(isActive(href) ? 'aria-current="page"' : '')}>${ic(iconName, { size: 24 })}<span class="lbl">${t(key)}</span></a>`)}</div>`;
+
+  document.getElementById('site-footer').innerHTML = footer();
+  document.getElementById('drawer').innerHTML = drawer();
+}
+
+function footer() {
+  const s = state.settings;
+  const group = (title, links) => html`<div class="foot-group"><h3>${title}</h3><ul>${links.map(([h, k]) => html`<li><a href="${h}" data-link>${t(k)}</a></li>`)}</ul></div>`;
+  return html`<div class="foot-glow" aria-hidden="true"></div><div class="container foot">
+    <a class="brand foot-brand" href="/" data-link aria-label="${t('nav.home_aria')}">${LOGO()}</a>
+    <div class="play-note"><span class="badge-box">${ic('heart', { size: 22 })}</span><p>${t('footer.play_note')}</p></div>
+    <div class="foot-grid">
+      ${group(t('footer.explore'), [['/games', 'nav.games'], ['/news', 'nav.news'], ['/events', 'nav.events'], ['/giftcodes', 'nav.giftcodes']])}
+      ${group(t('footer.support'), [['/help', 'nav.help'], ['/faq', 'nav.faq'], ['/account/tickets', 'nav.tickets'], ['/contact', 'nav.contact']])}
+      ${group(t('footer.policies'), [['/terms', 'nav.terms'], ['/privacy', 'nav.privacy'], ['/data-deletion', 'nav.data_deletion']])}
+      ${group(t('footer.company'), [['/about', 'nav.about'], ['/contact', 'nav.contact']])}
+    </div>
+    <div class="foot-company">
+      <h3>${s.company_name || 'UniSoftGo'}</h3>
+      <p>${t('footer.publisher_line')}</p>
+      ${s.company_address ? html`<p>${t('footer.address')}: ${s.company_address}</p>` : ''}
+      ${s.contact_email ? html`<p>${t('footer.email')}: <a href="mailto:${s.contact_email}">${s.contact_email}</a></p>` : ''}
+      ${s.fanpage_url ? html`<p><a href="${s.fanpage_url}" target="_blank" rel="noopener noreferrer">${ic('facebook', { size: 16 })} ${t('footer.fanpage')}</a></p>` : ''}
+    </div>
+  </div>
+  <div class="foot-bottom"><p>© ${new Date().getFullYear()} UniSoftGo. ${t('footer.rights')}</p>
+    <p class="foot-mini"><a href="/terms" data-link>${t('footer.terms_short')}</a><a href="/privacy" data-link>${t('footer.privacy_short')}</a></p></div>`;
+}
+
+function drawer() {
+  const u = state.user;
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const link = (href, iconName, key) => html`<a href="${href}" data-link class="drawer-link">${ic(iconName, { size: 20 })}<span>${t(key)}</span>${ic('chevronRight', { size: 18, cls: 'chev' })}</a>`;
+  return html`<div class="drawer-panel glass" role="dialog" aria-modal="true" aria-label="${t('nav.menu')}">
+    <div class="drawer-head">${LOGO('sm')}<button type="button" class="icon-btn sm" data-drawer-close aria-label="${t('common.close')}">${ic('x', { size: 18 })}</button></div>
+    ${u ? html`<div class="drawer-user card"><div class="avatar">${(u.display_name || '?').slice(0, 1).toUpperCase()}</div>
+        <div><strong>${u.display_name}</strong><span class="muted">UID ${u.uid}</span></div></div>`
+      : html`<div class="drawer-auth"><a class="btn btn-primary" href="/login" data-link>${t('nav.login')}</a><a class="btn btn-ghost" href="/register" data-link>${t('nav.register')}</a></div>`}
+    <nav class="drawer-nav" aria-label="${t('nav.secondary')}">
+      ${u ? html`<p class="drawer-label">${t('nav.my_account')}</p>${link('/account', 'user', 'nav.account_overview')}${link('/account/security', 'shield', 'nav.security')}${link('/account/tickets', 'ticket', 'nav.tickets')}${link('/account/settings', 'settings', 'nav.settings')}
+        ${u.role ? link('/admin', 'dashboard', 'nav.admin') : ''}` : ''}
+      <p class="drawer-label">${t('nav.explore')}</p>
+      ${link('/events', 'calendar', 'nav.events')}${link('/giftcodes', 'gift', 'nav.giftcodes')}${link('/help', 'lifebuoy', 'nav.help')}${link('/faq', 'help', 'nav.faq')}
+      <p class="drawer-label">${t('nav.company')}</p>
+      ${link('/about', 'info', 'nav.about')}${link('/contact', 'mail', 'nav.contact')}
+    </nav>
+    <div class="drawer-foot">
+      <button type="button" class="btn btn-ghost" data-theme-toggle>${ic(dark ? 'sun' : 'moon', { size: 18 })} ${dark ? t('common.light_mode') : t('common.dark_mode')}</button>
+      ${u ? html`<button type="button" class="btn btn-ghost" data-logout>${ic('logout', { size: 18 })} ${t('nav.logout')}</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function openDrawer() {
+  const d = document.getElementById('drawer');
+  d.hidden = false;
+  requestAnimationFrame(() => d.classList.add('open'));
+  document.querySelector('[data-drawer]')?.setAttribute('aria-expanded', 'true');
+  d.querySelector('a,button')?.focus();
+}
+function closeDrawer() {
+  const d = document.getElementById('drawer');
+  if (!d || d.hidden) return;
+  d.classList.remove('open');
+  document.querySelector('[data-drawer]')?.setAttribute('aria-expanded', 'false');
+  setTimeout(() => { d.hidden = true; }, 220);
+}
+
+// ───────────── Search overlay ─────────────
+async function openSearch() {
+  await modal({
+    title: t('search.title'),
+    body: html`<form class="search-form" role="search"><div class="search-box">${ic('search', { size: 20 })}<input type="search" name="q" placeholder="${t('search.placeholder')}" aria-label="${t('search.placeholder')}" autocomplete="off"></div></form><div class="search-results" aria-live="polite"></div>`,
+    actions: [],
+    onOpen: (wrap) => {
+      const input = wrap.querySelector('input');
+      const out = wrap.querySelector('.search-results');
+      let timer;
+      const run = async () => {
+        const q = input.value.trim();
+        if (q.length < 2) { out.innerHTML = html`<p class="muted">${t('search.hint')}</p>`; return; }
+        try {
+          const [g, h] = await Promise.all([api(`games?q=${encodeURIComponent(q)}&per=6`), api(`help?q=${encodeURIComponent(q)}`)]);
+          const items = [
+            ...g.items.map((x) => html`<a class="result" href="/games/${x.slug}" data-link>${ic('gamepad', { size: 18 })}<span>${x.title}</span></a>`),
+            ...h.items.slice(0, 6).map((x) => html`<a class="result" href="/help/${x.slug}" data-link>${ic('help', { size: 18 })}<span>${lang() === 'vi' && x.title_vi ? x.title_vi : x.title_en}</span></a>`),
+          ];
+          out.innerHTML = items.length ? html`${items}` : html`<p class="muted">${t('search.none')}</p>`;
+        } catch (e) { out.innerHTML = html`<p class="muted">${errorText(e)}</p>`; }
+      };
+      input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 250); });
+      wrap.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+      out.addEventListener('click', (e) => { if (e.target.closest('a')) wrap.querySelector('[data-close]').click(); });
+      run();
+    },
+  });
+}
+
+// ───────────── Re-authentication prompt ─────────────
+setReauthHandler(() => modal({
+  title: t('reauth.title'),
+  body: html`<p class="muted">${t('reauth.text')}</p><form data-reauth>${field({ name: 'password', label: t('fields.current_password'), type: 'password', autocomplete: 'current-password', required: true })}</form>`,
+  actions: [
+    { label: t('common.cancel'), value: false },
+    {
+      label: t('reauth.confirm'), kind: 'btn-primary',
+      handler: async (wrap) => {
+        const pw = wrap.querySelector('input[name=password]').value;
+        try { await api('auth/reauth', { method: 'POST', body: { password: pw }, retry: false }); return true; }
+        catch (e) { toast(errorText(e), 'error'); return false; }
+      },
+    },
+  ],
+  onOpen: (wrap) => wrap.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); wrap.querySelector('[data-action="1"]').click(); }),
+}));
+
+// ───────────── Session state ─────────────
+export async function refreshUser() {
+  try { state.user = (await api('auth/me')).user; } catch { state.user = null; }
+  return state.user;
+}
+
+export async function logout() {
+  try { await api('auth/logout', { method: 'POST' }); } catch { /* ignore */ }
+  state.user = null;
+  toast(t('auth.logged_out'), 'success');
+  navigate('/');
+}
+
+// ───────────── Theme ─────────────
+const THEME_KEY = 'usg.theme';
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#071428' : '#F3F6FB');
+}
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch { /* ignore */ }
+  applyTheme(saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+}
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
+  renderChrome();
+}
+
+// ───────────── Global events ─────────────
+function wireGlobal(i18n) {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-link]');
+    if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && a.target !== '_blank') {
+      const url = new URL(a.href, location.origin);
+      if (url.origin === location.origin) { e.preventDefault(); if (url.pathname + url.search !== location.pathname + location.search) navigate(url.pathname + url.search); else closeDrawer(); return; }
+    }
+    const langBtn = e.target.closest('[data-lang]');
+    if (langBtn) { i18n.setLocale(langBtn.dataset.lang); return; }
+    if (e.target.closest('[data-theme-toggle]')) { toggleTheme(); return; }
+    if (e.target.closest('[data-search]')) { openSearch(); return; }
+    if (e.target.closest('[data-drawer]')) { openDrawer(); return; }
+    if (e.target.closest('[data-drawer-close]') || e.target.id === 'drawer') { closeDrawer(); return; }
+    if (e.target.closest('[data-logout]')) { logout(); return; }
+    if (e.target.closest('[data-reload]')) { location.reload(); return; }
+    const pw = e.target.closest('[data-pw-toggle]');
+    if (pw) {
+      const input = pw.parentElement.querySelector('input');
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      pw.innerHTML = ic(show ? 'eyeOff' : 'eye', { size: 18 }).s;
+      pw.setAttribute('aria-label', show ? t('common.hide_password') : t('common.show_password'));
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+  window.addEventListener('popstate', render);
+  onLocaleChange(() => render());
+}
+
+async function boot() {
+  initTheme();
+  const i18n = createI18n({
+    storage: window.localStorage,
+    doc: document,
+    load: async (l) => (await fetch(`/locales/${l}.json`, { cache: 'force-cache' })).json(),
+  });
+  await i18n.init();
+  wireGlobal(i18n);
+  const [, settings] = await Promise.all([refreshUser(), api('settings').catch(() => ({ settings: {} }))]);
+  state.settings = settings.settings || {};
+  await render();
+  document.documentElement.classList.add('ready');
+}
+
+boot();
+export { esc };

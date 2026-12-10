@@ -95,4 +95,5 @@ layout reference**. When implementing:
 ## Status
 - [x] Concept saved (this file + `docs/concept/*.jpg`)
 - [x] Master Prompt V5 saved (`docs/MASTER_PROMPT_V5.md`)
-- [ ] Implementation — pending Owner go-ahead
+- [x] Implementation — v2 portal built to this spec
+- [x] Official logo (Owner-supplied, 2026-12-10) used as the single brand mark everywhere: `public/assets/brand/` (transparent PNG/WebP; favicon is a crop of the same logo)
