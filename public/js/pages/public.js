@@ -22,6 +22,21 @@ function gameCard(g) {
   </a>`;
 }
 
+/** Wide spotlight card, used when exactly one game is published (portrait: stacked, landscape/wide: side by side). */
+function spotlightCard(g) {
+  const plats = String(g.platforms || '').split(',').map((p) => p.trim()).filter(Boolean);
+  return html`<a class="spotlight card" href="/games/${g.slug}" data-link>
+    <div class="spot-art">${cover(g)}${g.is_new ? html`<span class="badge badge-new">${t('common.new')}</span>` : ''}</div>
+    <div class="spot-body">
+      <span class="badge badge-muted">${releaseLabel(g.release_status)}</span>
+      <h3>${g.title}</h3>
+      ${genresOf(g).length ? html`<p class="muted dotted">${genresOf(g).join(' • ')}</p>` : ''}
+      ${plats.length ? html`<div class="plats">${plats.map((p) => html`<span class="badge badge-muted">${ic(PLATFORM_ICON[p] || 'gamepad', { size: 14 })} ${t(`platform.${p}`)}</span>`)}</div>` : ''}
+      <span class="btn btn-primary btn-sm spot-cta">${t('home.details')} ${ic('arrowRight', { size: 16 })}</span>
+    </div></a>`;
+}
+const gamesBlock = (list) => (list.length === 1 ? spotlightCard(list[0]) : html`${list.map(gameCard)}`);
+
 function newsCard(n, { big = false } = {}) {
   const img = safeUrl(n.image_url);
   return html`<a class="news-card ${big ? 'big' : ''}" href="/news/${n.slug}" data-link>
@@ -105,11 +120,11 @@ export async function home({ main, isCurrent }) {
 
     <section class="block">
       ${sectionHead(t('home.featured_games'), { link: '/games' })}
-      <div class="chips" role="tablist" aria-label="${t('games.filter_genre')}">
+      ${data.games.length > 1 ? html`<div class="chips" role="tablist" aria-label="${t('games.filter_genre')}">
         <button type="button" class="chip on" data-genre="">${t('common.all')}</button>
         ${genres.map((g) => html`<button type="button" class="chip" data-genre="${g}">${g}</button>`)}
-      </div>
-      <div class="game-grid" data-games>${data.games.length ? data.games.map(gameCard) : emptyState(t('home.no_games_title'), t('home.no_games_text'), 'gamepad')}</div>
+      </div>` : ''}
+      <div class="${data.games.length === 1 ? 'spot-wrap' : 'game-grid'}" data-games>${data.games.length ? gamesBlock(data.games) : emptyState(t('home.no_games_title'), t('home.no_games_text'), 'gamepad')}</div>
     </section>
 
     <section class="block">
@@ -136,7 +151,7 @@ export async function home({ main, isCurrent }) {
   </div>`;
 
   // Genre chips filter the featured grid client-side.
-  main.querySelector('.chips').addEventListener('click', (e) => {
+  main.querySelector('.chips')?.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-genre]');
     if (!chip) return;
     main.querySelectorAll('.chips .chip').forEach((c) => c.classList.toggle('on', c === chip));
