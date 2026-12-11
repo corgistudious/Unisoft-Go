@@ -175,7 +175,7 @@ function footer() {
           <p>${t('footer.about_text')}</p>
         </div>
         <div class="foot-copy foot-play">
-          <h3><span class="foot-ico">${ic('heart', { size: 16 })}</span>${t('footer.play_title')}</h3>
+          <h3>${t('footer.play_title')}</h3>
           <p>${t('footer.play_text')}</p>
         </div>
       </section>
