@@ -129,7 +129,7 @@ export async function home({ main, isCurrent }) {
 
     <section class="block">
       ${sectionHead(t('home.quick_codes'))}
-      <div class="search-box big">${ic('search', { size: 22 })}<input type="search" data-quick-search placeholder="${t('home.enter_game')}" aria-label="${t('home.enter_game')}"></div>
+      ${data.games.length > 3 ? html`<div class="search-box big">${ic('search', { size: 22 })}<input type="search" data-quick-search placeholder="${t('home.enter_game')}" aria-label="${t('home.enter_game')}"></div>` : ''}
       <div class="mini-grid" data-quick>${data.games.map((g) => html`<div class="mini-card card" data-name="${g.title.toLowerCase()}">
           <div class="mini-art">${cover(g)}</div><h3>${g.title}</h3>
           <a class="btn btn-soft btn-sm" href="/giftcodes?game=${g.slug}" data-link>${t('home.get_codes')}</a></div>`)}
@@ -159,7 +159,7 @@ export async function home({ main, isCurrent }) {
     const list = g ? data.games.filter((x) => genresOf(x).some((y) => y.toLowerCase() === g)) : data.games;
     main.querySelector('[data-games]').innerHTML = list.length ? html`${list.map(gameCard)}` : emptyState(t('games.none'), '');
   });
-  main.querySelector('[data-quick-search]').addEventListener('input', (e) => {
+  main.querySelector('[data-quick-search]')?.addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase();
     main.querySelectorAll('[data-quick] .mini-card').forEach((c) => { c.hidden = q && !c.dataset.name.includes(q); });
   });

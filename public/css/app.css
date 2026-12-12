@@ -633,3 +633,107 @@ body.admin-host #main { padding-bottom: 24px; }
 .hero-bar-id img.brand-square { background: #071428; object-fit: cover; box-shadow: 0 0 0 1.5px rgba(56, 217, 255, .55), 0 4px 14px rgba(22, 135, 239, .35); }
 /* Hero wordmark: the <picture> wrapper spans the row so the logo is truly centred under the badge. */
 .hero-copy picture { display: flex; justify-content: center; width: 100%; }
+
+/* ───────── Compact phone home (portrait & small screens < 768px) ─────────
+   Shorter page: tighter section spacing, one-row quick tiles, side-by-side spotlight,
+   swipeable gift codes / news / events, compact help band and footer. */
+@media (max-width: 767px) {
+  .home { padding-top: 10px; }
+  .home .block, .home .help-band { margin-top: 26px; }
+  .home .section-head { margin-bottom: 12px; }
+  .home .title-bar { margin-top: 6px; height: 3px; }
+
+  /* Hero: shorter, actions on one row next to the square logo. */
+  .hero-slide { height: 320px; aspect-ratio: auto; min-height: 0; }
+  .hero-copy { padding: 14px 16px 84px; }
+  .eyebrow { margin-bottom: 8px; }
+  .hero-tag { margin-top: 6px; font-size: .9rem; }
+  .hero-bar { flex-wrap: nowrap; gap: 8px; padding: 8px; left: 10px; right: 10px; bottom: 10px; }
+  .hero-bar-id { flex: 0 0 auto; }
+  .hero-bar-id strong { display: none; }
+  .hero-bar-id img { width: 44px; height: 44px; }
+  .hero-bar-actions { flex: 1; width: auto; }
+  .hero-bar-actions .btn { flex: 1; min-height: 42px; padding: 6px 10px; font-size: .88rem; }
+
+  /* Quick actions: three tiles in one row. */
+  .quick { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+  .quick-tile, .quick-tile.wide { grid-column: auto; flex-direction: column; justify-content: center; gap: 6px; padding: 12px 6px; min-height: 0; text-align: center; font-size: .8rem; line-height: 1.25; }
+  .quick-tile .tile-ico { width: 40px; height: 40px; }
+
+  /* Single featured game: art beside the details. */
+  .spotlight { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); }
+  .spot-art { aspect-ratio: auto; min-height: 168px; }
+  .spot-art .badge-new { top: 8px; left: 8px; padding: 4px 10px; font-size: .7rem; }
+  .spot-art .art-fallback .ico { width: 34px; height: 34px; }
+  .spot-body { padding: 12px 14px; gap: 6px; justify-content: center; }
+  .spot-body h3 { font-size: 1.12rem; }
+  .spot-body .dotted { font-size: .85rem; }
+  .spot-body .badge { font-size: .72rem; }
+  .spot-cta { margin-top: 2px; min-height: 36px; padding: 6px 12px; font-size: .85rem; }
+
+  /* Quick gift codes: game rows + swipeable code cards. */
+  .home .search-box.big { min-height: 48px; }
+  .home .mini-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
+  .home .mini-card { flex-direction: row; align-items: center; gap: 12px; padding: 8px 10px; }
+  .home .mini-art { width: 48px; height: 48px; flex: 0 0 48px; aspect-ratio: 1; border-radius: 12px; }
+  .home .mini-art .art-fallback span { display: none; }
+  .home .mini-art .art-fallback .ico { width: 22px; height: 22px; }
+  .home .mini-card h3 { flex: 1; min-height: 0; font-size: .95rem; }
+  .home .mini-card .btn { width: auto; flex: none; }
+  .home .code-grid, .home .news-grid, .home .event-grid {
+    display: flex; grid-template-columns: none; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin: 12px -16px 0; padding: 2px 16px 6px; scroll-padding-inline: 16px;
+  }
+  .home .code-grid::-webkit-scrollbar, .home .news-grid::-webkit-scrollbar, .home .event-grid::-webkit-scrollbar { display: none; }
+  .home .code-grid > *, .home .news-grid > *, .home .event-grid > * { flex: 0 0 86%; scroll-snap-align: start; }
+  .home .code-grid > :only-child, .home .news-grid > :only-child, .home .event-grid > :only-child { flex-basis: 100%; }
+  .home .code-card { gap: 8px; padding: 14px 16px; }
+  .home .news-card, .home .news-card.big { min-height: 190px; }
+  .home .sub-title { margin-top: 18px; }
+
+  /* Help band: compact, buttons side by side. */
+  .home .help-band { padding: 16px; gap: 12px; }
+  .home .help-band h2 { font-size: 1.15rem; }
+  .home .help-band p { margin: 0; font-size: .9rem; }
+  .home .help-actions { display: flex; gap: 8px; width: 100%; }
+  .home .help-actions .btn { flex: 1; min-height: 42px; padding: 8px 10px; font-size: .88rem; }
+
+  /* Footer: same content, tighter rhythm; link groups in three columns. */
+  .site-footer { margin-top: 32px; }
+  .foot { padding-top: 24px; }
+  .foot-top { gap: 22px; }
+  .foot-about { gap: 10px; }
+  .foot-brand .brand-logo { height: 46px; }
+  .foot-copy h3 { font-size: .95rem; margin-bottom: 4px; }
+  .foot-copy p { font-size: .88rem; line-height: 1.6; }
+  .foot-play h3 { font-size: .85rem; }
+  .foot-play p { font-size: .84rem; }
+  .foot-links { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
+  .foot-group h3 { font-size: .7rem; margin-bottom: 4px; }
+  .foot-group ul { gap: 0; }
+  .foot-group a { min-height: 32px; font-size: .84rem; line-height: 1.25; }
+  .foot-bottom { margin-top: 18px; padding-top: 12px; font-size: .82rem; }
+}
+@media (max-width: 767px) {
+  /* Placeholder icon moves to the corner so it never sits behind the headline. */
+  .home .news-card .news-fallback { display: block; }
+  .home .news-card .news-fallback .ico { position: absolute; top: 16px; right: 16px; width: 28px; height: 28px; opacity: .45; }
+}
+
+/* ───────── Compact home on tablets/desktops (≥ 768px) ───────── */
+@media (min-width: 768px) {
+  .home .block, .home .help-band { margin-top: 32px; }
+  /* Quick gift codes: games as compact rows, not tall posters. */
+  .home .mini-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+  .home .mini-card { flex-direction: row; align-items: center; gap: 12px; padding: 10px 12px; }
+  .home .mini-art { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 12px; }
+  .home .mini-art .art-fallback span { display: none; }
+  .home .mini-art .art-fallback .ico { width: 22px; height: 22px; }
+  .home .mini-card h3 { flex: 1; min-height: 0; }
+  .home .mini-card .btn { width: auto; flex: none; }
+  .home .code-grid { margin-top: 14px; }
+  /* A lone news post spans the row at a calmer height. */
+  .home .news-grid > .news-card.big:only-child { grid-column: 1 / -1; grid-row: auto; min-height: 240px; }
+  .spot-art { min-height: 220px; }
+}
+@media (min-width: 1100px) { .spot-art { min-height: 260px; } }
