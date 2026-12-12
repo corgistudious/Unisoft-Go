@@ -629,3 +629,7 @@ body.admin-host #main { padding-bottom: 24px; }
   .spot-art { min-height: 180px; }
   .spot-body { padding: 18px 22px; gap: 8px; }
 }
+/* Official square UniSoftGo logo (hero bar tile): shown as-is, no white plate. */
+.hero-bar-id img.brand-square { background: #071428; object-fit: cover; box-shadow: 0 0 0 1.5px rgba(56, 217, 255, .55), 0 4px 14px rgba(22, 135, 239, .35); }
+/* Hero wordmark: the <picture> wrapper spans the row so the logo is truly centred under the badge. */
+.hero-copy picture { display: flex; justify-content: center; width: 100%; }

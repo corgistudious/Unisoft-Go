@@ -95,7 +95,7 @@ export async function home({ main, isCurrent }) {
     html`<div class="hero-slide hero-brand">
       <div class="hero-bg" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="grid-lines"></span></div>
       <div class="hero-copy"><p class="eyebrow">${raw('🇺🇸')} ${t('home.hero_eyebrow')}</p>${logo('hero-logo')}<p class="hero-tag">${t('home.hero_tagline')}</p></div>
-      <div class="hero-bar glass-dark"><div class="hero-bar-id"><img src="/assets/brand/icon-192.png" alt="" width="48" height="48"><strong>UniSoftGo</strong></div>
+      <div class="hero-bar glass-dark"><div class="hero-bar-id"><picture><source type="image/webp" srcset="/assets/brand/icon-96.webp 1x, /assets/brand/icon-192.webp 2x"><img class="brand-square" src="/assets/brand/icon-192.png" alt="" width="48" height="48" decoding="async"></picture><strong>UniSoftGo</strong></div>
         <div class="hero-bar-actions"><a class="btn btn-cyan" href="/giftcodes" data-link>${t('nav.giftcodes')}</a><a class="btn btn-primary" href="/games" data-link>${t('home.explore')}</a></div></div>
     </div>`,
     ...featured.map((g) => html`<div class="hero-slide"><img class="hero-img" src="${safeUrl(g.banner_url)}" alt="" decoding="async">
