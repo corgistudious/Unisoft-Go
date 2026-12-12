@@ -1,9 +1,11 @@
 name = "unisoftgo"
 compatibility_date = "2026-11-01"
-pages_build_output_dir = "./public"
+pages_build_output_dir = "./dist"
 
-# Add a D1 binding after creating your free database:
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "unisoftgo"
-# database_id = "YOUR_DATABASE_ID"
+# Cloudflare D1 (free tier). Create once with:  npx wrangler d1 create unisoftgo
+# then paste the returned database_id below. Migrations live in ./migrations.
+[[d1_databases]]
+binding = "DB"
+database_name = "unisoftgo"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"

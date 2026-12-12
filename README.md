@@ -1,29 +1,42 @@
-# UniSoftGo — English-only Cloudflare Pages site
+# UniSoftGo — Official Game Publisher & Player Support Portal
 
-This repository contains the **public preview** of the UniSoftGo publishing portal, using the **Cloudflare Pages Free** deployment model. All public website content is in English. Language switching is intentionally disabled.
+UniSoftGo is a game publisher based in the United States 🇺🇸. This repository is the English-only official website: games, news, events, gift codes, help center, website-only accounts with 5-character UIDs, Fanpage-assisted password recovery, support tickets and a role-based admin panel.
 
-## Features
-- Responsive dark/light site, game catalog and search, news, events, support and UniSoftGo ID preview
-- Raised blue/cyan buttons and mobile bottom navigation
-- Read-only /api/news and /api/events endpoints powered by optional D1 binding
-- No paid APIs, VPS, wallet, top-up, Xsolla or automatic paid upgrades
+Runs entirely on **Cloudflare Pages Free + Pages Functions + D1 Free**. No VPS, paid APIs, payment gateways, top-ups or game-server connections.
 
-## Run locally
-1. Install Node.js 22+, then `npm install`.
-2. Run `npm run dev`.
-3. Open the local URL printed by Wrangler.
-4. Run `npm run check` for syntax checks.
+## Project layout
+| Path | What |
+|---|---|
+| `public/` | Static SPA (vanilla ES modules, no framework): `index.html`, `css/app.css`, `js/` (router, i18n, pages), brand assets |
+| `src/locales/en.json` | All UI strings, English only (copied to `dist/locales/` by the build) |
+| `src/server/` | API logic (auth, account/UID, recovery, content CMS, tickets, admin) |
+| `functions/api/[[path]].js` | Pages Functions entry → `src/server/api.js` |
+| `migrations/` | Versioned D1 migrations (`0001_initial.sql`, `0002_help_content.sql`, `0003_english_only_v6.sql`) |
+| `seed/dev_sample.sql` | Sample data for **local preview only** |
+| `tests/` | Node test suite (uses Node's built-in SQLite as a D1 stand-in) |
+| `docs/` | Master prompt, design concept, security, deployment, known limitations |
 
-## Optional D1
-Create a free D1 database using Cloudflare, copy its database ID into `wrangler.toml` (uncomment the binding), then run:
-`npx wrangler d1 execute unisoftgo --local --file=schema.sql`
-Run with `--remote` instead of `--local` only after carefully reviewing production changes.
+## Develop locally
+Requires Node.js 22.5+.
+```bash
+npm install
+npm test                        # 56 automated tests
+npm run build                   # public/ + locales → dist/
+npm run db:migrate:local        # apply D1 migrations to the local DB
+npm run db:seed:local           # optional sample games/news/code
+npx wrangler pages dev dist --binding INSECURE_COOKIES=1 --binding SITE_MODE=all --binding OWNER_BOOTSTRAP_TOKEN=<any 24+ char string>
+```
+Open http://localhost:8788, register an account, then go to `/admin` → "First-time Owner setup" and enter the bootstrap token.
 
-## Deploy to Cloudflare Pages
-Connect this private GitHub repository to Cloudflare Pages; build command: **none**, build output directory: **public**, root directory: **/**. Alternatively use `npm run deploy` with Wrangler after login. Configure `unisoftgo.com` as a custom domain in the Cloudflare dashboard.
+`SITE_MODE=all` serves the public site and the admin panel on one local host. In production the same build runs on two domains:
+- **unisoftgo.com**: public website (admin API disabled there)
+- **admin.unisoftgo.com**: staff admin panel, same D1 database, so changes appear on the website immediately
 
-## Security / launch status
-This is a **public-facing preview**, not production-ready authentication software. Registration and game account linking are disabled pending server-side identity verification, email sender setup, abuse prevention, audit logs, and integration with actual game backends. No Cloudflare account, domain or database has been provisioned by this code. Never commit secrets to GitHub.
+To try the split locally, run with `--binding SITE_MODE=public` on one port and `--binding SITE_MODE=admin --port 8789 --inspector-port 9330` on another.
 
-## Artwork
-The current site uses a CSS play-button monogram and emoji placeholders. The approved high-resolution brand logo and original game images should be uploaded separately when the binary assets can be committed.
+## Deploy
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). **Production deploys and DNS changes require Owner approval.**
+
+## Docs
+- [Design concept](docs/DESIGN_CONCEPT.md) · [Master prompt V5](docs/MASTER_PROMPT_V5.md)
+- [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md) · [Known limitations & test results](docs/KNOWN_LIMITATIONS.md)

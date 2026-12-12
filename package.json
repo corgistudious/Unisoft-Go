@@ -1,12 +1,17 @@
 {
   "name": "unisoftgo-web",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=22.5" },
   "scripts": {
-    "dev": "wrangler pages dev public",
-    "deploy": "wrangler pages deploy public --project-name unisoftgo",
-    "check": "node --check public/app.js && node --check functions/api/[[path]].js"
+    "build": "node scripts/build.mjs",
+    "dev": "npm run build && wrangler pages dev dist --binding INSECURE_COOKIES=1 --binding SITE_MODE=all",
+    "db:migrate:local": "wrangler d1 migrations apply unisoftgo --local",
+    "db:seed:local": "wrangler d1 execute unisoftgo --local --file=seed/dev_sample.sql",
+    "test": "node --test --no-warnings tests/*.test.js",
+    "check": "node --check src/server/*.js && for f in public/js/*.js public/js/pages/*.js; do node --check \"$f\" || exit 1; done",
+    "deploy:preview": "npm run build && wrangler pages deploy dist --project-name unisoftgo --branch preview"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
