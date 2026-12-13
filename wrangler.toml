@@ -7,5 +7,5 @@ pages_build_output_dir = "./dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "unisoftgo"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "5f290c64-8749-43ba-bee1-99a9620a54a3"
 migrations_dir = "migrations"
