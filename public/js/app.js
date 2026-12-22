@@ -1,5 +1,5 @@
 import { setLocale, t, lang, pick, resolveLocale } from './i18n.js';
-import { html, raw, ic, api, modal, toast, errorText, setReauthHandler, field, esc } from './ui.js';
+import { html, raw, ic, api, modal, toast, errorText, setReauthHandler, field, esc, withFlag } from './ui.js';
 import * as pub from './pages/public.js';
 import * as staffAuth from './pages/staff-auth.js';
 
@@ -124,7 +124,7 @@ function renderAdminChrome() {
   const dark = document.documentElement.dataset.theme === 'dark';
   const u = state.user;
   document.getElementById('site-header').innerHTML = html`<div class="header-inner container wide">
-    <a class="brand" href="${isAdminHost() ? '/' : '/admin'}" data-link aria-label="${t('nav.admin')}">${LOGO()}<span class="admin-chip">${ic('shield', { size: 14 })} Admin</span></a>
+    <a class="brand" href="${isAdminHost() ? '/' : '/admin'}" data-link aria-label="${t('nav.admin')}">${LOGO()}<span class="admin-chip">${ic('shield', { size: 14 })}<span class="chip-text">Admin</span></span></a>
     <div class="header-actions">
       <a class="btn btn-ghost btn-sm hide-sm" href="${isAdminHost() ? state.site.public_url : '/'}" target="_blank" rel="noopener">${ic('external', { size: 16 })} ${t('admin.view_site')}</a>
       ${langSwitch()}
@@ -175,7 +175,7 @@ function footer() {
         <a class="brand foot-brand" href="/" data-link aria-label="${t('nav.home_aria')}">${LOGO()}</a>
         <div class="foot-copy">
           <h3>${t('footer.about_title')}</h3>
-          <p>${t('footer.about_text')}</p>
+          <p>${withFlag(t('footer.about_text'))}</p>
         </div>
         <div class="foot-copy foot-play">
           <h3>${t('footer.play_title')}</h3>

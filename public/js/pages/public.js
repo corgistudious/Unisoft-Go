@@ -1,5 +1,5 @@
 import { t, pick, lang, formatDate, formatDateTime } from '../i18n.js';
-import { html, raw, ic, api, sectionHead, emptyState, skeleton, textBlock, safeUrl, copyText, pager, esc } from '../ui.js';
+import { html, raw, ic, usFlag, withFlag, api, sectionHead, emptyState, skeleton, textBlock, safeUrl, copyText, pager, esc } from '../ui.js';
 import { state, setTitle, logo } from '../app.js';
 import { legalDoc } from '../legal.js';
 
@@ -94,7 +94,7 @@ export async function home({ main, isCurrent }) {
   const slides = [
     html`<div class="hero-slide hero-brand">
       <div class="hero-bg" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="grid-lines"></span></div>
-      <div class="hero-copy"><p class="eyebrow">${raw('🇺🇸')} ${t('home.hero_eyebrow')}</p>${logo('hero-logo')}<p class="hero-tag">${t('home.hero_tagline')}</p></div>
+      <div class="hero-copy"><p class="eyebrow">${usFlag()} ${t('home.hero_eyebrow')}</p>${logo('hero-logo')}<p class="hero-tag">${t('home.hero_tagline')}</p></div>
       <div class="hero-bar glass-dark"><div class="hero-bar-id"><picture><source type="image/webp" srcset="/assets/brand/icon-96.webp 1x, /assets/brand/icon-192.webp 2x"><img class="brand-square" src="/assets/brand/icon-192.png" alt="" width="48" height="48" decoding="async"></picture><strong>UniSoftGo</strong></div>
         <div class="hero-bar-actions"><a class="btn btn-cyan" href="/giftcodes" data-link>${t('nav.giftcodes')}</a><a class="btn btn-primary" href="/games" data-link>${t('home.explore')}</a></div></div>
     </div>`,
@@ -438,7 +438,7 @@ export async function staticPage({ main, params }) {
     ${sectionHead(doc.title, { level: 1 })}
     ${doc.draft ? html`<div class="notice card">${ic('info', { size: 20 })}<p>${t('legal.draft_notice')}</p></div>` : ''}
     ${contact}
-    <article class="card prose">${doc.intro ? html`<p class="lead">${doc.intro}</p>` : ''}
+    <article class="card prose">${doc.intro ? html`<p class="lead">${withFlag(doc.intro)}</p>` : ''}
       ${doc.sections.map(([h, ...ps]) => html`<h2>${h}</h2>${ps.map((p) => html`<p>${p}</p>`)}`)}
       ${doc.updated ? html`<p class="muted small">${t('legal.updated', { date: doc.updated })}</p>` : ''}
     </article></div>`;

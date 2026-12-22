@@ -783,3 +783,21 @@ body.admin-host #main { padding-bottom: 24px; }
 .role-help { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
 .admin-head > div:first-child { min-width: 0; }
 .admin-head p { margin: 4px 0 0; }
+
+/* Admin header on phones: logo, badge, VI/EN, theme and sign-out must fit 360px */
+@media (max-width: 480px) {
+  body.is-admin .header-inner, body.admin-host .header-inner, body.is-admin .header-actions, body.admin-host .header-actions { gap: 6px; }
+  body.is-admin .brand-logo, body.admin-host .brand-logo { height: 32px; }
+  body.is-admin .site-header .icon-btn, body.admin-host .site-header .icon-btn { width: 38px; height: 38px; }
+  body.is-admin .brand, body.admin-host .brand { min-width: 0; }
+}
+@media (max-width: 400px) { .admin-chip .chip-text { display: none; } .admin-chip { padding: 4px 6px; } }
+@media (max-width: 480px) {
+  .quick-new-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .quick-new { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; font-size: .9rem; }
+  .quick-new > .ico:last-child { display: none; }
+}
+
+/* U.S. flag drawn as SVG (flag emoji do not render on Windows) */
+.flag-us { display: inline-block; width: 1.45em; height: auto; aspect-ratio: 247 / 130; vertical-align: -0.12em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); flex-shrink: 0; }
+.eyebrow .flag-us { width: 1.6em; margin-right: .15em; }
