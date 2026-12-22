@@ -1,31 +1,47 @@
-import { json, fail, nowIso, readJson, str, oneOf, paging, safeEqualStr, ipHash, UID_REGEX } from './util.js';
-import { requireUser, requireRole, hasRole, requireRecentReauth, revokeSessions, enforceRate, audit, ROLE_RANK } from './auth.js';
-import { deleteUserRecord } from './account.js';
+import {
+  json, fail, nowIso, readJson, str, oneOf, paging, safeEqualStr, ipHash, UID_REGEX, USERNAME_REGEX,
+  validatePassword, hashPassword,
+} from './util.js';
+import { requireRole, hasRole, requireRecentReauth, revokeSessions, enforceRate, audit, ROLE_RANK, createSession } from './auth.js';
+import { createUserWithUid, deleteUserRecord, publicUser, validateDisplayName } from './account.js';
 
 /**
- * One-time Owner provisioning. Requires the OWNER_BOOTSTRAP_TOKEN secret (set with
- * `wrangler pages secret put`), a signed-in account, and that no Owner exists yet.
+ * One-time Owner provisioning on admin.unisoftgo.com. Requires the OWNER_BOOTSTRAP_TOKEN secret (set with
+ * `wrangler pages secret put`) and that no Owner exists yet. It creates the Owner's staff account
+ * (the website itself has no public sign-up) and signs it in.
  */
-export async function bootstrapOwner({ request, env, auth }) {
-  requireUser(auth);
+export async function bootstrapOwner({ request, env }) {
   await enforceRate(env, `bootstrap:${await ipHash(request, env)}`, 5, 3600);
   const secret = env.OWNER_BOOTSTRAP_TOKEN;
   if (!secret || secret.length < 24) fail(404, 'not_found');
   const body = await readJson(request);
   if (!safeEqualStr(String(body.token || ''), secret)) {
-    await audit(env, request, auth.user.id, 'staff.bootstrap_failed');
+    await audit(env, request, null, 'staff.bootstrap_failed');
     fail(403, 'forbidden');
   }
+  if (await env.DB.prepare("SELECT 1 FROM staff_roles WHERE role = 'owner'").first()) fail(409, 'owner_exists');
+  const { username, displayName, password } = validateNewStaff(body);
+  const user = await createUserWithUid(env, { username, displayName, passwordHash: await hashPassword(password) });
   const now = nowIso();
-  // Conditional insert: only succeeds while there is no owner at all.
+  // Conditional insert: only succeeds while there is still no owner (guards against a race).
   const r = await env.DB.prepare(
     `INSERT INTO staff_roles (user_id, role, granted_by, created_at, updated_at)
-     SELECT ?, 'owner', NULL, ?, ? WHERE NOT EXISTS (SELECT 1 FROM staff_roles WHERE role = 'owner')
-     ON CONFLICT(user_id) DO UPDATE SET role = 'owner', updated_at = excluded.updated_at`
-  ).bind(auth.user.id, now, now).run();
-  if (!r.meta?.changes) fail(409, 'owner_exists');
-  await audit(env, request, auth.user.id, 'staff.owner_bootstrapped', `uid:${auth.user.uid}`);
-  return json({ ok: true });
+     SELECT ?, 'owner', NULL, ?, ? WHERE NOT EXISTS (SELECT 1 FROM staff_roles WHERE role = 'owner')`
+  ).bind(user.id, now, now).run();
+  if (!r.meta?.changes) { await deleteUserRecord(env, user.id); fail(409, 'owner_exists'); }
+  await audit(env, request, user.id, 'staff.owner_bootstrapped', `uid:${user.uid}`);
+  const { cookie } = await createSession(env, request, user.id);
+  return json({ ok: true, user: publicUser(user, 'owner') }, 201, { 'set-cookie': cookie });
+}
+
+function validateNewStaff(body) {
+  const displayName = validateDisplayName(body.display_name);
+  const username = str(body.username, { field: 'username', required: true, max: 24 });
+  if (!USERNAME_REGEX.test(username)) fail(400, 'invalid_username', { field: 'username' });
+  const password = validatePassword(body.password);
+  if (body.confirm_password !== undefined && body.confirm_password !== password) fail(400, 'password_mismatch', { field: 'confirm_password' });
+  if (password.toLowerCase().includes(username.toLowerCase())) fail(400, 'password_contains_username', { field: 'password' });
+  return { username, displayName, password };
 }
 
 export async function dashboard({ env, auth }) {
@@ -33,47 +49,18 @@ export async function dashboard({ env, auth }) {
   const now = nowIso();
   const q = (sql, ...a) => env.DB.prepare(sql).bind(...a);
   const res = await env.DB.batch([
-    q('SELECT COUNT(*) AS n FROM users'),
-    q("SELECT COUNT(*) AS n FROM users WHERE created_at > ?", nowIso(Date.now() - 7 * 86400000)),
     q("SELECT COUNT(*) AS n FROM games WHERE status = 'published'"),
     q("SELECT COUNT(*) AS n FROM news WHERE status = 'published' OR (status = 'scheduled' AND publish_at <= ?)", now),
-    q("SELECT COUNT(*) AS n FROM giftcodes WHERE status = 'published' OR (status = 'scheduled' AND publish_at <= ?)", now),
-    q("SELECT COUNT(*) AS n FROM support_tickets WHERE status IN ('open','in_review','waiting_for_player')"),
-    q("SELECT COUNT(*) AS n FROM recovery_requests WHERE status IN ('pending','needs_info') AND expires_at > ?", now),
-    q("SELECT COUNT(*) AS n FROM users WHERE status = 'deletion_requested'"),
+    q("SELECT COUNT(*) AS n FROM events WHERE (status = 'published' OR (status = 'scheduled' AND publish_at <= ?)) AND (ends_at IS NULL OR ends_at > ?)", now, now),
+    q("SELECT COUNT(*) AS n FROM giftcodes WHERE (status = 'published' OR (status = 'scheduled' AND publish_at <= ?)) AND (expires_at IS NULL OR expires_at > ?)", now, now),
+    q("SELECT COUNT(*) AS n FROM help_articles WHERE status = 'published'"),
+    q("SELECT COUNT(*) AS n FROM news WHERE status IN ('draft','scheduled')"),
+    q('SELECT COUNT(*) AS n FROM staff_roles'),
   ]);
   const n = (i) => res[i].results[0].n;
   return json({
-    stats: {
-      users: n(0), users_7d: n(1), games: n(2), news: n(3), giftcodes: n(4),
-      open_tickets: n(5), pending_recovery: n(6), deletion_requests: n(7),
-    },
+    stats: { games: n(0), news: n(1), events: n(2), giftcodes: n(3), help: n(4), news_drafts: n(5), staff: n(6) },
   });
-}
-
-// ───────────── Website users ─────────────
-
-export async function listUsers({ env, auth, url }) {
-  requireRole(auth, 'admin');
-  const p = url.searchParams;
-  const { per, offset, page } = paging(p, 50);
-  const where = [];
-  const args = [];
-  const q = str(p.get('q'), { max: 40 });
-  if (q) {
-    if (UID_REGEX.test(q.toUpperCase())) { where.push('(u.uid = ? OR u.username_norm = ?)'); args.push(q.toUpperCase(), q.toLowerCase()); }
-    else { where.push("(u.username_norm LIKE ? ESCAPE '\\' OR u.display_name LIKE ? ESCAPE '\\')"); const l = `%${q.toLowerCase().replace(/[\\%_]/g, (m) => '\\' + m)}%`; args.push(l, l); }
-  }
-  const status = p.get('status');
-  if (status) { where.push('u.status = ?'); args.push(oneOf(status, ['active', 'suspended', 'deletion_requested'], 'status')); }
-  const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
-  const [rows, count] = await env.DB.batch([
-    env.DB.prepare(`SELECT u.id, u.uid, u.username, u.display_name, u.status, u.created_at, r.role,
-        (SELECT 1 FROM secondary_passwords s WHERE s.user_id = u.id) AS has_secondary
-      FROM users u LEFT JOIN staff_roles r ON r.user_id = u.id ${w} ORDER BY u.id DESC LIMIT ? OFFSET ?`).bind(...args, per, offset),
-    env.DB.prepare(`SELECT COUNT(*) AS n FROM users u ${w}`).bind(...args),
-  ]);
-  return json({ items: rows.results.map((u) => ({ ...u, has_secondary: !!u.has_secondary })), total: count.results[0].n, page, per });
 }
 
 async function targetUser(env, uid) {
@@ -81,34 +68,6 @@ async function targetUser(env, uid) {
   const u = await env.DB.prepare('SELECT u.*, r.role FROM users u LEFT JOIN staff_roles r ON r.user_id = u.id WHERE u.uid = ?').bind(uid).first();
   if (!u) fail(404, 'not_found');
   return u;
-}
-
-function assertCanManage(auth, target) {
-  if (target.id === auth.user.id) fail(403, 'cannot_modify_self');
-  if (target.role && ROLE_RANK[target.role] >= ROLE_RANK[auth.role]) fail(403, 'forbidden');
-}
-
-export async function setUserStatus({ request, env, auth, params }) {
-  requireRole(auth, 'admin');
-  const target = await targetUser(env, params.uid);
-  assertCanManage(auth, target);
-  const body = await readJson(request);
-  const status = oneOf(body.status, ['active', 'suspended'], 'status');
-  await env.DB.prepare('UPDATE users SET status = ?, updated_at = ? WHERE id = ?').bind(status, nowIso(), target.id).run();
-  if (status === 'suspended') await revokeSessions(env, target.id);
-  await audit(env, request, auth.user.id, `user.${status === 'suspended' ? 'suspend' : 'reactivate'}`, `uid:${target.uid}`, str(body.reason, { max: 300 }));
-  return json({ ok: true });
-}
-
-export async function deleteUser({ request, env, auth, params }) {
-  requireRole(auth, 'admin');
-  requireRecentReauth(auth);
-  const target = await targetUser(env, params.uid);
-  assertCanManage(auth, target);
-  if (target.role) fail(409, 'remove_staff_role_first');
-  await deleteUserRecord(env, target.id);
-  await audit(env, request, auth.user.id, 'user.deleted', `uid:${target.uid}`);
-  return json({ ok: true });
 }
 
 // ───────────── Staff & roles ─────────────
@@ -151,6 +110,43 @@ export async function setRole({ request, env, auth, params }) {
   return json({ ok: true });
 }
 
+/** Owner creates a staff account (there is no public sign-up). Admin may create moderator/support accounts. */
+export async function createStaff({ request, env, auth }) {
+  requireRole(auth, 'admin');
+  requireRecentReauth(auth);
+  await enforceRate(env, `staff:create:${auth.user.id}`, 20, 3600);
+  const body = await readJson(request);
+  const role = oneOf(body.role, ['admin', 'moderator', 'support'], 'role');
+  if (ROLE_RANK[role] >= ROLE_RANK[auth.role]) fail(403, 'forbidden');
+  const { username, displayName, password } = validateNewStaff(body);
+  const exists = await env.DB.prepare('SELECT 1 FROM users WHERE username_norm = ?').bind(username.toLowerCase()).first();
+  if (exists) fail(409, 'username_taken', { field: 'username' });
+  const user = await createUserWithUid(env, { username, displayName, passwordHash: await hashPassword(password) });
+  const now = nowIso();
+  await env.DB.prepare('INSERT INTO staff_roles (user_id, role, granted_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(user.id, role, auth.user.id, now, now).run();
+  await audit(env, request, auth.user.id, 'staff.created', `uid:${user.uid}`, role);
+  return json({ ok: true, uid: user.uid }, 201);
+}
+
+/** Set a new temporary password for a lower-ranked staff member; their sessions are signed out. */
+export async function resetStaffPassword({ request, env, auth, params }) {
+  requireRole(auth, 'admin');
+  requireRecentReauth(auth);
+  const target = await targetUser(env, params.uid);
+  if (target.id === auth.user.id) fail(403, 'cannot_modify_self');
+  if (!target.role || ROLE_RANK[target.role] >= ROLE_RANK[auth.role]) fail(403, 'forbidden');
+  const body = await readJson(request);
+  const password = validatePassword(body.password);
+  if (password.toLowerCase().includes(target.username.toLowerCase())) fail(400, 'password_contains_username', { field: 'password' });
+  const now = nowIso();
+  await env.DB.prepare('UPDATE users SET password_hash = ?, password_changed_at = ?, updated_at = ? WHERE id = ?')
+    .bind(await hashPassword(password), now, now, target.id).run();
+  await revokeSessions(env, target.id);
+  await audit(env, request, auth.user.id, 'staff.password_reset', `uid:${target.uid}`);
+  return json({ ok: true });
+}
+
 // ───────────── Audit logs & settings ─────────────
 
 export async function listAudit({ env, auth, url }) {
@@ -177,7 +173,7 @@ export const SOCIAL_HOSTS = {
   social_tiktok: /(^|\.)tiktok\.com$/,
   social_instagram: /(^|\.)instagram\.com$/,
 };
-const SETTING_KEYS = ['fanpage_url', 'contact_email', 'company_name', 'company_location', 'company_address', 'maintenance_notice_en', ...Object.keys(SOCIAL_HOSTS)];
+const SETTING_KEYS = ['fanpage_url', 'contact_email', 'company_name', 'company_location', 'company_address', 'maintenance_notice_en', 'maintenance_notice_vi', ...Object.keys(SOCIAL_HOSTS)];
 
 export async function getSettings({ env, auth }) {
   requireRole(auth, 'admin');

@@ -1,7 +1,7 @@
-import { t, pick, formatDate, formatDateTime } from '../i18n.js';
+import { t, pick, lang, formatDate, formatDateTime } from '../i18n.js';
 import { html, raw, ic, api, sectionHead, emptyState, skeleton, textBlock, safeUrl, copyText, pager, esc } from '../ui.js';
 import { state, setTitle, logo } from '../app.js';
-import { LEGAL } from '../legal.js';
+import { legalDoc } from '../legal.js';
 
 const genresOf = (g) => String(g.genres || '').split(',').map((s) => s.trim()).filter(Boolean);
 const PLATFORM_ICON = { ios: 'phone', android: 'phone', pc: 'monitor', web: 'globe' };
@@ -106,7 +106,7 @@ export async function home({ main, isCurrent }) {
 
   main.innerHTML = html`
   <div class="container home">
-    ${state.settings.maintenance_notice_en ? html`<div class="notice card">${ic('alert', { size: 20 })}<p>${state.settings.maintenance_notice_en}</p></div>` : ''}
+    ${pick(state.settings, 'maintenance_notice') ? html`<div class="notice card">${ic('alert', { size: 20 })}<p>${pick(state.settings, 'maintenance_notice')}</p></div>` : ''}
     <section class="hero" aria-label="${t('home.featured_banner')}">
       <div class="hero-track" tabindex="0">${slides}</div>
       ${slides.length > 1 ? html`<div class="hero-dots" role="tablist">${slides.map((_, i) => html`<button type="button" role="tab" aria-label="${t('home.slide', { n: i + 1 })}" data-slide="${i}" class="${i === 0 ? 'on' : ''}"></button>`)}</div>` : ''}
@@ -115,7 +115,7 @@ export async function home({ main, isCurrent }) {
     <section class="quick" aria-label="${t('home.quick_actions')}">
       <a class="quick-tile card" href="/giftcodes" data-link><span class="tile-ico amber">${ic('gift')}</span><span>${t('nav.giftcodes')}</span></a>
       <a class="quick-tile card" href="/events" data-link><span class="tile-ico violet">${ic('calendar')}</span><span>${t('nav.events')}</span></a>
-      <a class="quick-tile card wide" href="/account/tickets" data-link><span class="tile-ico sky">${ic('lifebuoy')}</span><span>${t('home.support_tickets')}</span></a>
+      <a class="quick-tile card wide" href="/support" data-link><span class="tile-ico sky">${ic('lifebuoy')}</span><span>${t('home.support_tile')}</span></a>
     </section>
 
     <section class="block">
@@ -146,7 +146,7 @@ export async function home({ main, isCurrent }) {
     <section class="block help-band card glass">
       <div><h2>${t('home.need_help')}</h2><p class="muted">${t('home.need_help_text')}</p></div>
       <div class="help-actions"><a class="btn btn-primary" href="/help" data-link>${ic('lifebuoy', { size: 18 })} ${t('nav.help')}</a>
-      <a class="btn btn-ghost" href="/account/tickets/new" data-link>${ic('ticket', { size: 18 })} ${t('tickets.new')}</a></div>
+      <a class="btn btn-ghost" href="/contact" data-link>${ic('mail', { size: 18 })} ${t('nav.contact')}</a></div>
     </section>
   </div>`;
 
@@ -226,7 +226,7 @@ export async function gameDetail({ main, params }) {
   const data = await api(`games/${params[0]}`);
   const g = data.game;
   setTitle(g.title);
-  const desc = g.description_en;
+  const desc = pick(g, 'description');
   const links = g.download_links || {};
   const banner = safeUrl(g.banner_url);
   main.innerHTML = html`<div class="container page game-page">
@@ -365,14 +365,14 @@ export async function help({ main, query }) {
     ${sectionHead(t('nav.help'), { level: 1 })}
     <form class="help-search" role="search" data-help-search><div class="search-box big">${ic('search', { size: 22 })}<input type="search" name="q" value="${q}" placeholder="${t('help.search')}" aria-label="${t('help.search')}"></div></form>
     <div class="cat-grid">${data.categories.map((c) => html`<a class="cat-tile card ${c.slug === cat ? 'on' : ''}" href="/help?category=${c.slug}" data-link>
-      <span class="tile-ico sky">${ic(catIcon[c.slug] || 'book')}</span><span><strong>${c.name_en}</strong><span class="muted small">${t('help.articles_n', { n: c.count })}</span></span></a>`)}</div>
+      <span class="tile-ico sky">${ic(catIcon[c.slug] || 'book')}</span><span><strong>${pick(c, 'name')}</strong><span class="muted small">${t('help.articles_n', { n: c.count })}</span></span></a>`)}</div>
     <section class="block">
       ${sectionHead(q ? t('help.results_for', { q }) : cat ? t('help.in_category') : t('help.all_articles'))}
       ${data.items.length ? html`<ul class="link-list card">${data.items.map((a) => html`<li><a href="/help/${a.slug}" data-link><span>${pick(a, 'title')}${a.game_title ? html` <span class="badge badge-muted">${a.game_title}</span>` : ''}</span>${ic('chevronRight', { size: 16 })}</a></li>`)}</ul>`
         : emptyState(t('help.none'), t('help.none_text'), 'help')}
     </section>
     <section class="help-band card glass"><div><h2>${t('help.still_need')}</h2><p class="muted">${t('help.still_need_text')}</p></div>
-      <div class="help-actions"><a class="btn btn-primary" href="/account/tickets/new" data-link>${ic('ticket', { size: 18 })} ${t('tickets.new')}</a><a class="btn btn-ghost" href="/faq" data-link>${t('nav.faq')}</a></div></section>
+      <div class="help-actions"><a class="btn btn-primary" href="/contact" data-link>${ic('mail', { size: 18 })} ${t('nav.contact')}</a><a class="btn btn-ghost" href="/faq" data-link>${t('nav.faq')}</a></div></section>
   </div>`;
   main.querySelector('[data-help-search]').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -387,7 +387,7 @@ export async function helpArticle({ main, params }) {
   main.innerHTML = html`<div class="container page narrow">
     <a class="back" href="/help${a.category ? `?category=${a.category}` : ''}" data-link>${ic('arrowLeft', { size: 18 })} ${t('nav.help')}</a>
     <article class="card prose article"><h1>${pick(a, 'title')}</h1>${textBlock(pick(a, 'body'))}</article>
-    <section class="help-band card glass"><div><h2>${t('help.still_need')}</h2></div><div class="help-actions"><a class="btn btn-primary" href="/account/tickets/new" data-link>${t('tickets.new')}</a></div></section>
+    <section class="help-band card glass"><div><h2>${t('help.still_need')}</h2></div><div class="help-actions"><a class="btn btn-primary" href="/contact" data-link>${t('nav.contact')}</a></div></section>
   </div>`;
 }
 
@@ -411,9 +411,8 @@ export async function support({ main }) {
     <p class="lead muted">${t('support.lead')}</p>
     <div class="support-grid">
       ${card('lifebuoy', 'sky', t('support.help_title'), t('support.help_text'), html`<a class="btn btn-ghost" href="/help" data-link>${t('nav.help')}</a>`)}
-      ${card('ticket', 'violet', t('support.ticket_title'), t('support.ticket_text'), html`<a class="btn btn-primary" href="/account/tickets/new" data-link>${ic('plus', { size: 18 })} ${t('tickets.new')}</a>`)}
-      ${card('list', 'sky', t('support.my_title'), t('support.my_text'), html`<a class="btn btn-ghost" href="/account/tickets" data-link>${t('nav.tickets')}</a>`)}
-      ${card('key', 'amber', t('support.recover_title'), t('support.recover_text'), html`<a class="btn btn-ghost" href="/forgot-password" data-link>${t('auth.forgot')}</a>`)}
+      ${card('help', 'amber', t('support.faq_title'), t('support.faq_text'), html`<a class="btn btn-ghost" href="/faq" data-link>${t('nav.faq')}</a>`)}
+      ${card('mail', 'violet', t('support.contact_title'), t('support.contact_text'), html`<a class="btn btn-primary" href="/contact" data-link>${ic('mail', { size: 18 })} ${t('nav.contact')}</a>`)}
     </div>
     <section class="block card support-note">
       <h2 class="h3">${ic('shield', { size: 20 })} ${t('support.safety_title')}</h2>
@@ -426,11 +425,10 @@ export async function support({ main }) {
 // ───────────── Static pages (About, Contact, legal drafts) ─────────────
 export async function staticPage({ main, params }) {
   const key = params[0];
-  const doc = LEGAL[key];
+  const doc = legalDoc(key, lang());
   setTitle(doc.title);
   const s = state.settings;
   const contact = key === 'contact' ? html`<div class="contact-grid">
-      <div class="card contact-card"><span class="tile-ico sky">${ic('ticket')}</span><h3>${t('contact.tickets')}</h3><p class="muted">${t('contact.tickets_text')}</p><a class="btn btn-primary" href="/account/tickets/new" data-link>${t('tickets.new')}</a></div>
       <div class="card contact-card"><span class="tile-ico violet">${ic('facebook')}</span><h3>${t('contact.fanpage')}</h3>
         ${s.fanpage_url ? html`<a class="btn btn-ghost" href="${s.fanpage_url}" target="_blank" rel="noopener noreferrer">${t('contact.open_fanpage')} ${ic('external', { size: 16 })}</a>` : html`<p class="muted">${t('contact.pending')}</p>`}</div>
       <div class="card contact-card"><span class="tile-ico amber">${ic('mail')}</span><h3>${t('contact.email')}</h3>

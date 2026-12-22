@@ -141,6 +141,8 @@ export function showFieldError(form, err) {
   const msg = errorText(err);
   const input = field && form.querySelector(`[name="${CSS.escape(field)}"]`);
   if (input) {
+    // Reveal a field that sits in a hidden tab (e.g. the English tab of an admin form) before focusing it.
+    input.closest('[data-tab-panel]')?.dispatchEvent(new CustomEvent('reveal', { bubbles: true }));
     input.setAttribute('aria-invalid', 'true');
     const p = document.createElement('p');
     p.className = 'field-error';

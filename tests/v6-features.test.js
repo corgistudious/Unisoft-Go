@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { makeEnv, client, makeStaff, registerUser } from './helpers.js';
+import { makeEnv, client, makeStaff } from './helpers.js';
 
 const en = JSON.parse(readFileSync(new URL('../src/locales/en.json', import.meta.url), 'utf8'));
 
@@ -19,29 +19,38 @@ test('migration 0003 is additive and adds featured news, event types, help secti
   for (const slug of ['faq', 'account', 'technical', 'bugs', 'game-help', 'purchases', 'maintenance', 'known-issues']) assert.ok(cats.includes(slug), slug);
   const s = (await client(env).get('settings')).data.settings;
   assert.ok('social_youtube' in s);
-  assert.ok(!('maintenance_notice_vi' in s), 'legacy Vietnamese setting must not be public');
+  // 0004: the website is bilingual again, so the Vietnamese notice is public.
+  assert.ok('maintenance_notice_vi' in s);
 });
 
-test('news: featured first, search, and no legacy *_vi fields in public responses', async () => {
+test('news: featured first, bilingual search, and a title in at least one language', async () => {
   const env = makeEnv();
   const admin = await makeStaff(env, 'admin');
   const past = new Date(Date.now() - 3600e3).toISOString();
   await admin.c.post('admin/content/news', { title_en: 'Server maintenance window', status: 'published', category: 'maintenance', publish_at: past });
-  await admin.c.post('admin/content/news', { title_en: 'Version 2.0 patch notes', status: 'published', category: 'patch_notes', featured: true, publish_at: new Date(Date.now() - 7200e3).toISOString() });
+  await admin.c.post('admin/content/news', { title_en: 'Version 2.0 patch notes', title_vi: 'Ghi chú bản cập nhật 2.0', status: 'published', category: 'patch_notes', featured: true, publish_at: new Date(Date.now() - 7200e3).toISOString() });
   await admin.c.post('admin/content/news', { title_en: 'Draft patch', status: 'draft' });
   const list = (await client(env).get('news')).data.items;
   assert.equal(list.length, 2);
   assert.equal(list[0].title_en, 'Version 2.0 patch notes');
+  assert.equal(list[0].title_vi, 'Ghi chú bản cập nhật 2.0');
   assert.equal(list[0].featured, 1);
-  const found = (await client(env).get('news?q=patch')).data.items.map((n) => n.title_en);
-  assert.deepEqual(found, ['Version 2.0 patch notes']);
+  assert.deepEqual((await client(env).get('news?q=patch')).data.items.map((n) => n.title_en), ['Version 2.0 patch notes']);
+  assert.deepEqual((await client(env).get(`news?q=${encodeURIComponent('cập nhật')}`)).data.items.map((n) => n.title_en), ['Version 2.0 patch notes']);
   assert.equal((await client(env).get('news?featured=1')).data.items.length, 1);
-  const detail = (await client(env).get(`news/${list[0].slug}`)).data.item;
-  assert.deepEqual(Object.keys(detail).filter((k) => k.endsWith('_vi')), []);
-  // *_vi input is ignored by the whitelist (English-only).
-  const id = (await admin.c.post('admin/content/news', { title_en: 'Hello', title_vi: 'Xin chao', status: 'draft' })).data.id;
-  const item = (await admin.c.get(`admin/content/news/${id}`)).data.item;
-  assert.equal(item.title_vi, undefined);
+  // Vietnamese-only post: accepted, slug made from the Vietnamese title, readable publicly.
+  const vOnly = await admin.c.post('admin/content/news', { title_vi: 'Sự kiện Giáng sinh', status: 'published' });
+  assert.equal(vOnly.status, 201);
+  const item = (await admin.c.get(`admin/content/news/${vOnly.data.id}`)).data.item;
+  assert.equal(item.slug, 'su-kien-giang-sinh');
+  assert.equal(item.title_en, '');
+  assert.equal((await client(env).get('news/su-kien-giang-sinh')).data.item.title_vi, 'Sự kiện Giáng sinh');
+  // No title in either language is rejected.
+  const none = await admin.c.post('admin/content/news', { summary_vi: 'x', status: 'draft' });
+  assert.equal(none.status, 400);
+  assert.equal(none.data.field, 'title_vi');
+  // Clearing both titles on update is rejected too.
+  assert.equal((await admin.c.put(`admin/content/news/${vOnly.data.id}`, { title_vi: '' })).status, 400);
 });
 
 test('events: type is validated, filterable and shown', async () => {
@@ -91,15 +100,4 @@ test('footer: official copy is exact and the footer links to legal, contact, hel
   // The logo comes before the two descriptive sections.
   assert.ok(footer.indexOf('LOGO()') < footer.indexOf('footer.about_text'));
   assert.ok(footer.indexOf('footer.about_text') < footer.indexOf('footer.play_text'));
-});
-
-test('tickets support the optional in-game UID and the five V6 statuses', async () => {
-  const env = makeEnv();
-  const p = await registerUser(env);
-  const r = await p.c.post('tickets', { category: 'bug', subject: 'Crash on start', description: 'The game closes on launch.', ingame_uid: 'PLAYER-123' });
-  assert.equal(r.status, 201);
-  const view = (await p.c.get(`tickets/${r.data.ref}`)).data;
-  assert.equal(view.ticket.ingame_uid, 'PLAYER-123');
-  assert.equal(view.ticket.status, 'open');
-  for (const s of ['open', 'in_review', 'waiting_for_player', 'resolved', 'closed']) assert.ok(en.tickets[`status_${s}`], s);
 });

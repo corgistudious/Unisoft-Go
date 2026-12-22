@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeEnv, client, registerUser, makeStaff } from './helpers.js';
+import { makeEnv, client, makeStaff } from './helpers.js';
 import { readFileSync, readdirSync } from 'node:fs';
 
 async function withGame() {
@@ -58,12 +58,11 @@ test('news scheduling and drafts are enforced server-side', async () => {
   assert.equal((await client(env).get('news/live-post')).status, 200);
 });
 
-test('content RBAC: players, support and moderators cannot use the CMS', async () => {
+test('content RBAC: visitors, support and moderators cannot use the CMS', async () => {
   const { env } = await withGame();
-  const player = await registerUser(env);
   const support = await makeStaff(env, 'support');
   const mod = await makeStaff(env, 'moderator');
-  for (const c of [player.c, support.c, mod.c]) {
+  for (const c of [support.c, mod.c]) {
     assert.equal((await c.post('admin/content/giftcodes', { game_id: 1, code: 'X1', title_en: 'x' })).status, 403);
     assert.equal((await c.get('admin/content/giftcodes')).status, 403);
   }
