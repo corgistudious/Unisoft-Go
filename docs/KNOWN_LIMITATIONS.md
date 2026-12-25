@@ -1,6 +1,6 @@
 # QA report, test results & known limitations
 
-Results are only listed as PASS when they were actually executed. Date: 2026-12-22, Node 22.
+Results are only listed as PASS when they were actually executed. Date: 2026-12-25, Node 22.
 
 Scope of this round (Owner request):
 1. Remove the account feature only — the website is a plain publisher information site with no sign-up or sign-in. Everything else (games, news, events, gift codes, help, FAQ, support/contact pages, legal pages, footer, admin panel) keeps working.
@@ -8,10 +8,20 @@ Scope of this round (Owner request):
 3. A **Vietnamese / English switch** on the website (unisoftgo.com). English stays the default.
 
 ## 1. Automated tests — `npm test`
-**45 tests: 45 PASS, 0 FAIL.** (Node `node:test` against the real API router, with Node's built-in SQLite standing in for D1 and every migration 0001–0004 applied.)
+**55 tests: 55 PASS, 0 FAIL.** (Node `node:test` against the real API router, with Node's built-in SQLite standing in for D1 and every migration 0001–0004 applied; the build tests run the real build into temporary folders.)
 
 | Result | Test |
 |---|---|
+| PASS | build: index.html points only at hashed JS, CSS and existing preloads |
+| PASS | build: every ES module import (static, indirect and lazy) resolves inside the versioned folder |
+| PASS | build: locale files are content-hashed and the app loads them through build-info.js |
+| PASS | build: images get ?v=<hash> where referenced; absolute og:image URL stays stable |
+| PASS | build: identical sources give identical URLs; CRLF line endings (Windows) do not change them |
+| PASS | build: changing a module that is only imported indirectly gives every module a new URL |
+| PASS | build: changing a locale or the CSS changes its URL and the JS version that references it |
+| PASS | headers: HTML is never cached long-term; hashed files are immutable on both domains |
+| PASS | build: missing hashed files are real 404s, while the site keeps SPA routing |
+| PASS | stale build: a failed lazy import or locale fetch reloads once per build |
 | PASS | giftcodes: only published / due-scheduled codes are public |
 | PASS | giftcodes of unpublished games stay private |
 | PASS | giftcode validation and duplicate protection |
@@ -79,6 +89,18 @@ Scope of this round (Owner request):
 - **End-to-end script: 39 checks PASS.** English default → switch to Vietnamese → reload keeps Vietnamese → Support/Contact/Help/Gift codes in Vietnamese with no ticket/account wording → old account URLs are 404 → admin redirects to the staff sign-in (Vietnamese) → first-time setup creates the Owner → menu has no users/tickets/recovery → new news post entered in Vietnamese only, slug auto-filled, image preview, "Lưu & đăng ngay" publishes → missing title shows an error → Owner creates a staff account → panel switches to English → admin form fits a 390 px phone → the Vietnamese-only post appears on the English website. No page errors.
 - **Responsive scan: PASS — 448 page loads, 0 problems.** Viewports 360×800, 390×844, 430×932, 844×390, 768×1024, 1024×768, 1440×900, 1920×1080; 15 public pages and 13 admin pages; English in light mode and Vietnamese in dark mode at each size. Each page was checked for horizontal overflow, the expected `<html lang>`, untranslated string keys and page errors.
 - Found and fixed during QA: the "Nổi bật" checkbox was styled like a text box; the bottom-nav label "Trung tâm hỗ trợ" was cut off on phones (now "Hỗ trợ"); in local all-in-one mode the admin pages showed the public menu; the admin header overflowed at 360–430 px after the VI/EN switch was added; the 🇺🇸 flag emoji showed as the letters "US" on Windows PCs and is now an SVG flag (hero badge, footer, About page).
+
+## 3b. Automatic cache busting (2026-12-25)
+Checked with a real browser (Chromium/Playwright) against local `wrangler pages dev`, which applies the same `_headers` rules and 404 handling as Cloudflare Pages. **20/20 checks PASS**, plus 2 extra checks for the no-loop guard:
+- First visit: all 8 JS modules load from `/js/<version>/`, along with the hashed CSS and the hashed EN/VI language files, every one with `Cache-Control: public, max-age=31536000, immutable`. HTML is `no-cache`. Images load with `?v=<hash>`.
+- Second visit, same build: 11 hashed files come from the browser cache with no request; the HTML is fetched from the server again.
+- Simulated new deployment: one change to `icons.js`, a module only imported indirectly, and one to the VI language file. The build version changes, and files of the old version answer 404.
+- A tab opened before that deployment, opening the admin panel, reloads itself once into the new build. All modules then come from the new version and the new Vietnamese text shows.
+- A new normal visit runs the new build with no hard refresh.
+- When a file is genuinely missing, the page reloads only once and then shows the error card with Retry (no reload loop).
+- admin.unisoftgo.com host: the same cache headers; `X-Robots-Tag: noindex` is kept.
+- Regression after the change: end-to-end script 39/39 PASS; responsive scan 448 page loads, 0 problems.
+- Not tested on the live Cloudflare network (not deployed, needs Owner approval). Header semantics were checked with wrangler's local Pages emulation only.
 
 ## 4. Known limitations
 - Not deployed by me; production domains, DNS and Cloudflare Access are not set up (they need Owner approval and access).

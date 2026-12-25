@@ -2,10 +2,22 @@ import { setLocale, t, lang, pick, resolveLocale } from './i18n.js';
 import { html, raw, ic, api, modal, toast, errorText, setReauthHandler, field, esc, withFlag } from './ui.js';
 import * as pub from './pages/public.js';
 import * as staffAuth from './pages/staff-auth.js';
+import { BUILD_VERSION, LOCALE_URLS } from './build-info.js';
 
 export const state = { user: undefined, settings: {}, homeCache: null, site: { mode: 'public', public_url: 'https://unisoftgo.com', admin_url: 'https://admin.unisoftgo.com' } };
 export const isAdminHost = () => state.site.mode === 'admin';
-const loadAdmin = async (ctx) => (await import('./pages/admin.js')).admin(ctx);
+// After a new deployment the previous build's files are gone. A page that was opened before the deploy
+// and now lazily loads a module or a locale file reloads once to pick up the new build.
+const RELOAD_KEY = 'usg.stale_reload';
+function reloadForNewBuild(err) {
+  let tried = null;
+  try { tried = sessionStorage.getItem(RELOAD_KEY); } catch { /* storage blocked */ }
+  if (tried === BUILD_VERSION) throw err; // already reloaded once for this build: show the error instead
+  try { sessionStorage.setItem(RELOAD_KEY, BUILD_VERSION); } catch { throw err; }
+  location.reload();
+  return new Promise(() => {}); // the page is going away
+}
+const loadAdmin = async (ctx) => (await import('./pages/admin.js').catch(reloadForNewBuild)).admin(ctx);
 
 const LOGO = (cls = '') => raw(`<picture><source type="image/webp" srcset="/assets/brand/unisoftgo-logo-480.webp 480w, /assets/brand/unisoftgo-logo-960.webp 960w" sizes="(min-width: 1024px) 200px, 150px"><img class="brand-logo ${cls}" src="/assets/brand/unisoftgo-logo-480.png" alt="UniSoftGo" width="480" height="162" decoding="async"></picture>`);
 export const logo = LOGO;
@@ -343,7 +355,15 @@ function wireGlobal() {
 // Website: English by default. Admin panel: Vietnamese by default. Each remembers its own choice.
 const usesAdminLang = () => isAdminHost() || (state.site.mode === 'all' && /^\/admin(\/|$)/.test(location.pathname));
 const langKey = () => (usesAdminLang() ? 'usg.admin_lang' : 'usg.lang');
-const loadLocale = async (l) => (await fetch(`/locales/${l}.json`)).json();
+const loadLocale = async (l) => {
+  try {
+    const res = await fetch(LOCALE_URLS[l] || LOCALE_URLS.en);
+    if (!res.ok) throw new Error(`locale ${l}: HTTP ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    return reloadForNewBuild(err);
+  }
+};
 
 function applyDocumentLanguage() {
   document.documentElement.lang = lang();

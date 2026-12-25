@@ -1,0 +1,6 @@
+# Keep LF line endings on every OS so builds produce the same content hashes on Windows and Linux.
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.jpg binary
+*.ico binary

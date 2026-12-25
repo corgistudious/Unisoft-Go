@@ -13,7 +13,7 @@ Put the printed `database_id` into `wrangler.toml` (replace `REPLACE_WITH_YOUR_D
 ```bash
 npx wrangler d1 migrations apply unisoftgo --remote
 ```
-This applies `0001_initial`, `0002_help_content` and `0003_english_only_v6` (additive only: new columns, categories and settings; nothing is dropped). Back up first if the database already holds real data:
+This applies every migration not yet applied (`0001`–`0004`, additive only: new columns, categories and settings; nothing is dropped). Back up first if the database already holds real data:
 ```bash
 npx wrangler d1 export unisoftgo --remote --output=backup-before-migrate.sql
 ```
@@ -25,6 +25,24 @@ Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git
 - Build output directory: `dist`
 - Environment: Node 22
 - Settings → Functions → D1 bindings: `DB` → `unisoftgo` (Production and Preview)
+
+### Automatic cache busting (nothing to configure)
+`npm run build` gives every changed file a new URL, so after each deployment browsers load the new files on their next page load. No cache purge or hard refresh is needed.
+
+| Built file | URL | Browser/CDN cache |
+|---|---|---|
+| HTML (`/`, every page route) | stable | `no-cache` (revalidated on every visit) |
+| JavaScript modules, including indirectly and lazily imported ones | `/js/<version>/…` (version = hash of all modules) | 1 year, `immutable` |
+| CSS | `/css/app.<hash>.css` | 1 year, `immutable` |
+| Language files | `/locales/<vi\|en>.<hash>.json` | 1 year, `immutable` |
+| Images | `/assets/…?v=<hash>` | 7 days |
+| `/api/*` | — | `no-store` |
+
+- The same rules apply to unisoftgo.com and admin.unisoftgo.com (one build, one `_headers` file).
+- A tab opened before a deployment that then needs a file from the old build (for example opening the admin panel) reloads itself once and continues on the new build.
+- Files from an old build answer `404`, never the HTML page.
+- The build is plain Node (no shell commands), so it gives the same URLs on Windows, Linux and Cloudflare Pages; `.gitattributes` keeps LF line endings. Uses only Cloudflare Pages Free features (static files and `_headers`), so there is no extra cost.
+- Check after a deployment: view the page source. `<meta name="usg-build">` shows the build version, which matches the `/js/<version>/app.js` path.
 
 ## 4. Secrets (Settings → Environment variables, type *Secret*)
 | Name | Value |
@@ -59,7 +77,7 @@ The admin panel is a **separate site on its own domain that manages the same web
    - `unisoftgo.com` → public site only, no sign-in. Every `/api/admin/*` and `/api/auth/*` endpoint answers **404** there, and `unisoftgo.com/admin/...` links redirect to `admin.unisoftgo.com/...`.
    - `admin.unisoftgo.com` → staff panel only (staff sign-in + admin API). Public content APIs answer 404 there. Only accounts with a staff role can sign in.
 3. Session cookies use the `__Host-` prefix and only exist on `admin.unisoftgo.com`; the public website sets no cookies.
-4. The admin domain sends `X-Robots-Tag: noindex` and `Cache-Control: no-store`.
+4. The admin domain sends `X-Robots-Tag: noindex`. Its pages are `no-cache` and every API response (sign-in, data) is `no-store`; only the content-hashed JS/CSS/language files are cached, the same as on unisoftgo.com.
 5. Optional hardening (Free plan): Cloudflare **Zero Trust → Access** → add a self-hosted application for `admin.unisoftgo.com` (up to 50 users free) so only staff email addresses can even reach the login page.
 
 Optional variables (Settings → Environment variables, plain text) — only needed if you use other domains:

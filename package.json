@@ -3,14 +3,16 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.5" },
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "npm run build && wrangler pages dev dist --binding INSECURE_COOKIES=1 --binding SITE_MODE=all",
     "db:migrate:local": "wrangler d1 migrations apply unisoftgo --local",
     "db:seed:local": "wrangler d1 execute unisoftgo --local --file=seed/dev_sample.sql",
-    "test": "node --test --no-warnings tests/*.test.js",
-    "check": "node --check src/server/*.js && for f in public/js/*.js public/js/pages/*.js; do node --check \"$f\" || exit 1; done",
+    "test": "node --test --no-warnings \"tests/*.test.js\"",
+    "check": "node scripts/check.mjs",
     "deploy:preview": "npm run build && wrangler pages deploy dist --project-name unisoftgo --branch preview"
   },
   "devDependencies": {

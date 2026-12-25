@@ -5,20 +5,24 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Cross-Origin-Opener-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cache-Control: no-cache
   Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-THEME_HASH'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 /assets/*
+  ! Cache-Control
   Cache-Control: public, max-age=604800
 
-/locales/*
-  Cache-Control: public, max-age=300
-
 /js/*
-  Cache-Control: public, max-age=300
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 
 /css/*
-  Cache-Control: public, max-age=300
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/locales/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
 
 https://admin.unisoftgo.com/*
   X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store

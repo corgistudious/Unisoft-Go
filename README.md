@@ -20,8 +20,8 @@ Runs entirely on **Cloudflare Pages Free + Pages Functions + D1 Free**. No VPS, 
 Requires Node.js 22.5+.
 ```bash
 npm install
-npm test                        # 45 automated tests
-npm run build                   # public/ + locales → dist/
+npm test                        # 55 automated tests
+npm run build                   # public/ + locales → dist/ with content-hashed URLs (cache busting)
 npm run db:migrate:local        # apply D1 migrations to the local DB
 npm run db:seed:local           # optional sample games/news/code
 npx wrangler pages dev dist --binding INSECURE_COOKIES=1 --binding SITE_MODE=all --binding OWNER_BOOTSTRAP_TOKEN=<any 24+ char string>
