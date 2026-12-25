@@ -141,6 +141,8 @@ export function showFieldError(form, err) {
   const msg = errorText(err);
   const input = field && form.querySelector(`[name="${CSS.escape(field)}"]`);
   if (input) {
+    // Reveal a field that sits in a hidden tab (e.g. the English tab of an admin form) before focusing it.
+    input.closest('[data-tab-panel]')?.dispatchEvent(new CustomEvent('reveal', { bubbles: true }));
     input.setAttribute('aria-invalid', 'true');
     const p = document.createElement('p');
     p.className = 'field-error';
@@ -228,4 +230,17 @@ export function pager(page, per, total, base) {
     <span class="muted">${t('common.page_of', { page, pages })}</span>
     ${page < pages ? html`<a class="btn btn-ghost" href="${href(page + 1)}" data-link>${t('common.next')} ${ic('arrowRight', { size: 18 })}</a>` : ''}
   </nav>`;
+}
+
+// Flag emoji (🇺🇸) are not drawn as flags on Windows (they show the letters "US"), so the U.S. flag
+// is rendered as a small inline SVG everywhere instead. The text itself keeps the emoji.
+const STARS = Array.from({ length: 20 }, (_, i) => `<circle cx="${8 + (i % 5) * 19}" cy="${8 + Math.floor(i / 5) * 18}" r="3.2"/>`).join('');
+export const usFlag = () => raw(`<svg class="flag-us" viewBox="0 0 247 130" role="img" aria-label="United States" focusable="false"><rect width="247" height="130" fill="#fff"/>${
+  [0, 20, 40, 60, 80, 100, 120].map((y) => `<rect y="${y}" width="247" height="10" fill="#B22234"/>`).join('')
+}<rect width="99" height="70" fill="#3C3B6E"/><g fill="#fff">${STARS}</g></svg>`);
+
+/** Escape text and swap every 🇺🇸 for the SVG flag. */
+export function withFlag(text) {
+  const parts = String(text ?? '').split('🇺🇸');
+  return html`${parts.map((p, i) => (i ? html`${usFlag()}${p}` : html`${p}`))}`;
 }

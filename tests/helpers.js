@@ -1,5 +1,7 @@
 import { freshDb } from './d1-shim.js';
 import { handleApi } from '../src/server/api.js';
+import { createUserWithUid } from '../src/server/account.js';
+import { hashPassword } from '../src/server/util.js';
 
 export const ORIGIN = 'https://unisoftgo.test';
 
@@ -41,23 +43,23 @@ export function makeEnv(extra = {}) {
 }
 
 let userCounter = 0;
-export async function registerUser(env, overrides = {}) {
-  const c = client(env);
-  const username = overrides.username || `player${++userCounter}x`;
+/**
+ * Create a panel account directly in the database (the website has no public sign-up) and sign it in.
+ * role = null creates a former staff member / non-staff row, which must not be able to sign in.
+ */
+export async function createAccount(env, role = null, overrides = {}) {
+  const username = overrides.username || `staff${++userCounter}x`;
   const password = overrides.password || 'CorrectHorse42';
-  const res = await c.post('auth/register', {
-    display_name: overrides.display_name || `Player ${userCounter}`,
-    username, password, confirm_password: password, accept_terms: true,
+  const user = await createUserWithUid(env, {
+    username, displayName: overrides.display_name || `Staff ${userCounter}`, passwordHash: await hashPassword(password, 1000),
   });
-  return { c, res, username, password, user: res.data?.user };
+  if (role) {
+    const now = new Date().toISOString();
+    await env.DB.prepare('INSERT INTO staff_roles (user_id, role, created_at, updated_at) VALUES (?, ?, ?, ?)').bind(user.id, role, now, now).run();
+  }
+  const c = client(env);
+  const res = await c.post('auth/login', { username, password });
+  return { c, res, username, password, user: res.data?.user || { uid: user.uid, username, id: user.id }, id: user.id };
 }
 
-export async function makeStaff(env, role) {
-  const u = await registerUser(env);
-  const row = await env.DB.prepare('SELECT id FROM users WHERE uid = ?').bind(u.user.uid).first();
-  const now = new Date().toISOString();
-  await env.DB.prepare('INSERT INTO staff_roles (user_id, role, created_at, updated_at) VALUES (?, ?, ?, ?)').bind(row.id, role, now, now).run();
-  // Re-login so the session reflects the new role; also gives a fresh re-auth window.
-  await u.c.post('auth/login', { username: u.username, password: u.password });
-  return u;
-}
+export const makeStaff = (env, role) => createAccount(env, role);

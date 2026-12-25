@@ -737,3 +737,67 @@ body.admin-host #main { padding-bottom: 24px; }
   .spot-art { min-height: 220px; }
 }
 @media (min-width: 1100px) { .spot-art { min-height: 260px; } }
+
+/* ───────── VI / EN language switch ───────── */
+.lang-switch { display: inline-flex; flex-shrink: 0; padding: 3px; gap: 2px; border-radius: var(--pill); background: var(--surface); border: 1.5px solid var(--btn-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 color-mix(in srgb, var(--blue) 22%, var(--line)), var(--shadow-sm); }
+.lang-switch button { min-width: 36px; height: 34px; padding: 0 8px; border: 0; border-radius: var(--pill); background: transparent; color: var(--muted);
+  font: 700 .8rem/1 var(--font); letter-spacing: .04em; cursor: pointer; transition: background .2s, color .2s; }
+.lang-switch button:hover { color: var(--text); }
+.lang-switch button[aria-pressed="true"] { background: var(--grad-strong); color: #fff; box-shadow: 0 2px 8px rgba(22, 135, 239, .35); }
+@media (max-width: 400px) { .lang-switch button { min-width: 32px; height: 30px; padding: 0 6px; } }
+@media (orientation: landscape) and (max-height: 540px) { .lang-switch button { height: 30px; } }
+.drawer-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px; }
+
+/* ───────── Admin: easier content forms ───────── */
+.admin-form { display: grid; gap: 16px; }
+.form-section { padding: 18px; }
+@media (min-width: 720px) { .form-section { padding: 22px 24px; } }
+.form-section-title { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; margin: 0 0 14px; }
+.form-section-title .ico { color: var(--blue); }
+.lang-tabs { display: inline-flex; gap: 6px; padding: 4px; border-radius: var(--pill); background: var(--bg-2); margin-bottom: 6px; }
+.lang-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 16px; border: 0; border-radius: var(--pill); background: transparent;
+  color: var(--muted); font: 700 .92rem/1 var(--font); cursor: pointer; }
+.lang-tabs button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.lang-tabs .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); border: 1px solid color-mix(in srgb, var(--muted) 40%, transparent); }
+.lang-tabs .dot.ok { background: var(--ok); border-color: var(--ok); }
+.tab-panel { margin-top: 12px; }
+.field-check { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.field-check .hint { margin: 0 0 0 30px; }
+.check-group { border: 0; padding: 0; margin: 0; min-width: 0; }
+.check-group legend { font-weight: 700; font-size: .92rem; margin-bottom: 8px; padding: 0; }
+.check-row { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.field-img { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: 10px; align-items: start; }
+.img-preview { width: 72px; height: 72px; margin-top: 28px; border-radius: 12px; border: 1px dashed var(--line); background: var(--surface-2); overflow: hidden; }
+.img-preview img { width: 100%; height: 100%; object-fit: cover; }
+.sticky-actions { position: sticky; bottom: calc(var(--bottom-h) * 0 + 12px + env(safe-area-inset-bottom)); z-index: 5; margin: 0; padding: 12px 14px;
+  display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; box-shadow: var(--shadow); }
+@media (max-width: 520px) { .sticky-actions > * { flex: 1 1 auto; } }
+.quick-new-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-bottom: 18px; }
+.quick-new { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: var(--text); transition: transform .15s, box-shadow .2s; }
+.quick-new:hover { text-decoration: none; transform: translateY(-2px); box-shadow: var(--shadow); }
+.quick-new > span:nth-child(2) { flex: 1; min-width: 0; }
+.quick-new > .ico:last-child { color: var(--blue); }
+.row-title { color: var(--text); font-weight: 700; }
+.row-actions select { min-height: 36px; padding: 4px 8px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: .88rem; }
+.role-help { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.admin-head > div:first-child { min-width: 0; }
+.admin-head p { margin: 4px 0 0; }
+
+/* Admin header on phones: logo, badge, VI/EN, theme and sign-out must fit 360px */
+@media (max-width: 480px) {
+  body.is-admin .header-inner, body.admin-host .header-inner, body.is-admin .header-actions, body.admin-host .header-actions { gap: 6px; }
+  body.is-admin .brand-logo, body.admin-host .brand-logo { height: 32px; }
+  body.is-admin .site-header .icon-btn, body.admin-host .site-header .icon-btn { width: 38px; height: 38px; }
+  body.is-admin .brand, body.admin-host .brand { min-width: 0; }
+}
+@media (max-width: 400px) { .admin-chip .chip-text { display: none; } .admin-chip { padding: 4px 6px; } }
+@media (max-width: 480px) {
+  .quick-new-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .quick-new { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; font-size: .9rem; }
+  .quick-new > .ico:last-child { display: none; }
+}
+
+/* U.S. flag drawn as SVG (flag emoji do not render on Windows) */
+.flag-us { display: inline-block; width: 1.45em; height: auto; aspect-ratio: 247 / 130; vertical-align: -0.12em; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); flex-shrink: 0; }
+.eyebrow .flag-us { width: 1.6em; margin-right: .15em; }

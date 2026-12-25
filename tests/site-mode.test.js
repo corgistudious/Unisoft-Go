@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeEnv, makeStaff, registerUser } from './helpers.js';
+import { makeEnv, makeStaff } from './helpers.js';
 import { handleApi, siteMode } from '../src/server/api.js';
 
 const call = (env, host, method, path, body, cookie) => handleApi(new Request(`https://${host}/api/${path}`, {
@@ -55,9 +55,16 @@ test('admin domain only exposes sign-in + admin endpoints, sharing the same data
   assert.deepEqual(pub.items.map((i) => i.code), ['SYNC1']);
 });
 
-test('public-domain registration still works and players cannot reach admin', async () => {
+test('public domain has no sign-in at all; it is a plain information website', async () => {
   const env = makeEnv();
-  const p = await registerUser(env);
+  const owner = await makeStaff(env, 'owner');
   delete env.SITE_MODE;
-  assert.equal((await call(env, 'admin.unisoftgo.com', 'GET', 'admin/dashboard', null, p.c.cookie)).status, 403);
+  const P = 'unisoftgo.com';
+  for (const [method, path] of [['POST', 'auth/login'], ['GET', 'auth/me'], ['POST', 'auth/logout'], ['POST', 'auth/register'], ['GET', 'tickets'], ['POST', 'recovery/request']]) {
+    const r = await call(env, P, method, path, { username: owner.username, password: owner.password });
+    assert.equal(r.status, 404, `${method} ${path}`);
+  }
+  for (const path of ['home', 'settings', 'games', 'news', 'events', 'giftcodes', 'help']) {
+    assert.equal((await call(env, P, 'GET', path)).status, 200, path);
+  }
 });

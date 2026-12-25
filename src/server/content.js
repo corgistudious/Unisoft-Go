@@ -9,12 +9,12 @@ export const EVENT_TYPES = ['publisher', 'game', 'seasonal', 'community', 'maint
 // Visible-to-public predicates (always evaluated server-side).
 const LIVE = (alias = '') => `(${alias}status = 'published' OR (${alias}status = 'scheduled' AND ${alias}publish_at IS NOT NULL AND ${alias}publish_at <= ?))`;
 
-const GAME_PUBLIC = `id, slug, title, logo_url, banner_url, cover_url, description_en, genres, platforms,
+const GAME_PUBLIC = `id, slug, title, logo_url, banner_url, cover_url, description_en, description_vi, genres, platforms,
   release_status, screenshots, trailer_url, version, download_links, play_url, featured, is_new, updated_at`;
 const GAME_CARD = 'id, slug, title, logo_url, cover_url, banner_url, genres, platforms, release_status, featured, is_new, play_url';
-const NEWS_CARD = 'n.id, n.slug, n.game_id, n.category, n.featured, n.title_en, n.summary_en, n.image_url, n.publish_at, n.created_at';
-const EVENT_CARD = 'e.id, e.slug, e.game_id, e.event_type, e.title_en, e.description_en, e.banner_url, e.starts_at, e.ends_at';
-const GIFT_PUBLIC = `c.id, c.code, c.title_en, c.description_en, c.instructions_en,
+const NEWS_CARD = 'n.id, n.slug, n.game_id, n.category, n.featured, n.title_en, n.title_vi, n.summary_en, n.summary_vi, n.image_url, n.publish_at, n.created_at';
+const EVENT_CARD = 'e.id, e.slug, e.game_id, e.event_type, e.title_en, e.title_vi, e.description_en, e.description_vi, e.banner_url, e.starts_at, e.ends_at';
+const GIFT_PUBLIC = `c.id, c.code, c.title_en, c.title_vi, c.description_en, c.description_vi, c.instructions_en, c.instructions_vi,
   c.publish_at, c.created_at, c.expires_at, g.slug AS game_slug, g.title AS game_title, g.logo_url AS game_logo`;
 
 const parseGame = (g) => g && ({
@@ -23,13 +23,6 @@ const parseGame = (g) => g && ({
   screenshots: g.screenshots ? safeJson(g.screenshots, []) : undefined,
   download_links: g.download_links ? safeJson(g.download_links, {}) : undefined,
 });
-/** Legacy *_vi columns (from the earlier bilingual schema) are never returned: the portal is English-only. */
-export function englishOnly(row) {
-  if (!row) return row;
-  const out = {};
-  for (const [k, v] of Object.entries(row)) if (!k.endsWith('_vi')) out[k] = v;
-  return out;
-}
 function safeJson(s, fb) { try { return JSON.parse(s); } catch { return fb; } }
 const like = (q) => `%${q.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
 
@@ -89,7 +82,7 @@ export async function getGame({ env, params }) {
     env.DB.prepare(`SELECT ${EVENT_CARD} FROM events e WHERE e.game_id = ? AND ${LIVE('e.')} ORDER BY e.starts_at DESC LIMIT 6`).bind(game.id, now),
     env.DB.prepare(`SELECT ${GIFT_PUBLIC} FROM giftcodes c JOIN games g ON g.id = c.game_id WHERE c.game_id = ? AND ${LIVE('c.')}
       ORDER BY COALESCE(c.publish_at, c.created_at) DESC LIMIT 10`).bind(game.id, now),
-    env.DB.prepare(`SELECT id, slug, title_en FROM help_articles WHERE game_id = ? AND status = 'published' ORDER BY sort_order LIMIT 10`).bind(game.id),
+    env.DB.prepare(`SELECT id, slug, title_en, title_vi FROM help_articles WHERE game_id = ? AND status = 'published' ORDER BY sort_order LIMIT 10`).bind(game.id),
   ]);
   return publicJson({ game: parseGame(game), news: news.results, events: events.results, giftcodes: codes.results, help: help.results });
 }
@@ -103,7 +96,7 @@ export async function listNews({ env, url: u }) {
   const cat = p.get('category');
   if (cat) { where.push('n.category = ?'); args.push(oneOf(cat, NEWS_CATEGORIES, 'category')); }
   const q = str(p.get('q'), { field: 'q', max: 80 });
-  if (q) { where.push("(n.title_en LIKE ? ESCAPE '\\' OR n.summary_en LIKE ? ESCAPE '\\')"); args.push(like(q), like(q)); }
+  if (q) { where.push("(n.title_en LIKE ? ESCAPE '\\' OR n.title_vi LIKE ? ESCAPE '\\' OR n.summary_en LIKE ? ESCAPE '\\' OR n.summary_vi LIKE ? ESCAPE '\\')"); args.push(like(q), like(q), like(q), like(q)); }
   if (p.get('featured') === '1') where.push('n.featured = 1');
   const game = p.get('game');
   if (game) { where.push('g.slug = ?'); args.push(str(game, { max: 80 })); }
@@ -122,7 +115,7 @@ export async function getNews({ env, params }) {
       WHERE n.slug = ? AND ${LIVE('n.')}`
   ).bind(params.slug, nowIso()).first();
   if (!row) fail(404, 'not_found');
-  return publicJson({ item: englishOnly(row) });
+  return publicJson({ item: row });
 }
 
 export async function listEvents({ env, url: u }) {
@@ -152,7 +145,7 @@ export async function getEvent({ env, params }) {
       WHERE e.slug = ? AND ${LIVE('e.')}`
   ).bind(params.slug, nowIso()).first();
   if (!row) fail(404, 'not_found');
-  return publicJson({ item: englishOnly(row) });
+  return publicJson({ item: row });
 }
 
 /** Only published (or due-scheduled) shared codes of published games are ever returned here. */
@@ -178,16 +171,16 @@ export async function listHelp({ env, url: u }) {
   const where = ["a.status = 'published'"];
   const args = [];
   const q = str(p.get('q'), { field: 'q', max: 80 });
-  if (q) { where.push("(a.title_en LIKE ?1 ESCAPE '\\' OR a.body_en LIKE ?1 ESCAPE '\\')"); args.push(like(q)); }
+  if (q) { where.push("(a.title_en LIKE ?1 ESCAPE '\\' OR a.title_vi LIKE ?1 ESCAPE '\\' OR a.body_en LIKE ?1 ESCAPE '\\' OR a.body_vi LIKE ?1 ESCAPE '\\')"); args.push(like(q)); }
   const n = () => `?${args.length + 1}`;
   const cat = p.get('category');
   if (cat) { where.push(`c.slug = ${n()}`); args.push(str(cat, { max: 80 })); }
   if (p.get('faq') === '1') where.push('a.is_faq = 1');
   const [rows, cats] = await env.DB.batch([
-    env.DB.prepare(`SELECT a.id, a.slug, a.is_faq, a.title_en, a.body_en, c.slug AS category, g.title AS game_title
+    env.DB.prepare(`SELECT a.id, a.slug, a.is_faq, a.title_en, a.title_vi, a.body_en, a.body_vi, c.slug AS category, g.title AS game_title
       FROM help_articles a LEFT JOIN help_categories c ON c.id = a.category_id LEFT JOIN games g ON g.id = a.game_id
       WHERE ${where.join(' AND ')} ORDER BY c.sort_order, a.sort_order, a.id LIMIT 100`).bind(...args),
-    env.DB.prepare(`SELECT c.slug, c.name_en, (SELECT COUNT(*) FROM help_articles a WHERE a.category_id = c.id AND a.status = 'published') AS count
+    env.DB.prepare(`SELECT c.slug, c.name_en, c.name_vi, (SELECT COUNT(*) FROM help_articles a WHERE a.category_id = c.id AND a.status = 'published') AS count
       FROM help_categories c ORDER BY c.sort_order`),
   ]);
   return publicJson({ items: rows.results, categories: cats.results }, 120);
@@ -195,11 +188,11 @@ export async function listHelp({ env, url: u }) {
 
 export async function getHelp({ env, params }) {
   const row = await env.DB.prepare(
-    `SELECT a.*, c.slug AS category, c.name_en AS category_en FROM help_articles a
+    `SELECT a.*, c.slug AS category, c.name_en AS category_en, c.name_vi AS category_vi FROM help_articles a
      LEFT JOIN help_categories c ON c.id = a.category_id WHERE a.slug = ? AND a.status = 'published'`
   ).bind(params.slug).first();
   if (!row) fail(404, 'not_found');
-  return publicJson({ item: englishOnly(row) }, 120);
+  return publicJson({ item: row }, 120);
 }
 
 // ───────────── Admin CMS (generic, whitelisted fields) ─────────────
@@ -213,64 +206,76 @@ const B = { t: 'bool' };
 const D = { t: 'date' };
 const FK = (table) => ({ t: 'fk', table });
 
+// Content is bilingual: Vietnamese (*_vi) and English (*_en). Each item needs a title in at least one
+// language (`titlePair`); the website shows the visitor's language and falls back to the other one.
 export const ENTITIES = {
   games: {
     table: 'games', titleField: 'title', listCols: 'id, slug, title, status, release_status, featured, is_new, sort_order, updated_at',
     search: ['title'],
     fields: {
       title: T(80, true), slug: { t: 'slug' }, logo_url: U, banner_url: U, cover_url: U,
-      description_en: M(), genres: T(200), platforms: T(100),
+      description_vi: M(), description_en: M(), genres: T(200), platforms: T(100),
       release_status: E(['in_development', 'coming_soon', 'beta', 'released', 'discontinued'], 'in_development'),
       screenshots: { t: 'urls' }, trailer_url: U, version: T(40), download_links: { t: 'links' }, play_url: U,
       featured: B, is_new: B, sort_order: I, status: E(['draft', 'published', 'hidden', 'archived'], 'draft'),
     },
   },
   news: {
-    table: 'news', titleField: 'title_en', listCols: 'id, slug, title_en, category, featured, status, publish_at, game_id, updated_at',
-    search: ['title_en'],
+    table: 'news', titleField: 'title_en', titlePair: ['title_vi', 'title_en'],
+    listCols: 'id, slug, title_vi, title_en, category, featured, status, publish_at, game_id, updated_at',
+    search: ['title_en', 'title_vi'],
     fields: {
-      title_en: T(160, true), slug: { t: 'slug' }, game_id: FK('games'),
+      title_vi: T(160), title_en: T(160), slug: { t: 'slug' }, game_id: FK('games'),
       category: E(NEWS_CATEGORIES, 'announcement'), featured: B,
-      summary_en: M(400), body_en: M(), image_url: U,
+      summary_vi: M(400), summary_en: M(400), body_vi: M(), body_en: M(), image_url: U,
       status: E(['draft', 'scheduled', 'published', 'archived'], 'draft'), publish_at: D,
     },
   },
   events: {
-    table: 'events', titleField: 'title_en', listCols: 'id, slug, title_en, event_type, status, starts_at, ends_at, game_id, updated_at',
-    search: ['title_en'],
+    table: 'events', titleField: 'title_en', titlePair: ['title_vi', 'title_en'],
+    listCols: 'id, slug, title_vi, title_en, event_type, status, starts_at, ends_at, game_id, updated_at',
+    search: ['title_en', 'title_vi'],
     fields: {
-      title_en: T(160, true), slug: { t: 'slug' }, game_id: FK('games'), event_type: E(EVENT_TYPES, 'publisher'),
-      description_en: M(), rules_en: M(), how_to_en: M(),
-      rewards_en: M(4000), banner_url: U, starts_at: D, ends_at: D,
+      title_vi: T(160), title_en: T(160), slug: { t: 'slug' }, game_id: FK('games'), event_type: E(EVENT_TYPES, 'publisher'),
+      description_vi: M(), description_en: M(), rules_vi: M(), rules_en: M(), how_to_vi: M(), how_to_en: M(),
+      rewards_vi: M(4000), rewards_en: M(4000), banner_url: U, starts_at: D, ends_at: D,
       status: E(['draft', 'scheduled', 'published', 'archived'], 'draft'), publish_at: D,
     },
   },
   giftcodes: {
-    table: 'giftcodes', titleField: 'title_en', listCols: 'id, game_id, code, title_en, status, publish_at, expires_at, updated_at',
-    search: ['title_en', 'code'],
+    table: 'giftcodes', titleField: 'title_en', titlePair: ['title_vi', 'title_en'],
+    listCols: 'id, game_id, code, title_vi, title_en, status, publish_at, expires_at, updated_at',
+    search: ['title_en', 'title_vi', 'code'],
     fields: {
-      game_id: { ...FK('games'), required: true }, code: { t: 'code' }, title_en: T(120, true),
-      description_en: M(1000), instructions_en: M(2000),
+      game_id: { ...FK('games'), required: true }, code: { t: 'code' }, title_vi: T(120), title_en: T(120),
+      description_vi: M(1000), description_en: M(1000), instructions_vi: M(2000), instructions_en: M(2000),
       status: E(['draft', 'scheduled', 'published', 'hidden', 'archived'], 'draft'), publish_at: D, expires_at: D,
     },
   },
   help_articles: {
-    table: 'help_articles', titleField: 'title_en', listCols: 'id, slug, title_en, status, is_faq, category_id, game_id, sort_order, updated_at',
-    search: ['title_en'],
+    table: 'help_articles', titleField: 'title_en', titlePair: ['title_vi', 'title_en'],
+    listCols: 'id, slug, title_vi, title_en, status, is_faq, category_id, game_id, sort_order, updated_at',
+    search: ['title_en', 'title_vi'],
     fields: {
-      title_en: T(160, true), slug: { t: 'slug' }, category_id: FK('help_categories'), game_id: FK('games'),
-      is_faq: B, body_en: M(), status: E(['draft', 'published', 'archived'], 'draft'), sort_order: I,
+      title_vi: T(160), title_en: T(160), slug: { t: 'slug' }, category_id: FK('help_categories'), game_id: FK('games'),
+      is_faq: B, body_vi: M(), body_en: M(), status: E(['draft', 'published', 'archived'], 'draft'), sort_order: I,
     },
   },
   help_categories: {
-    table: 'help_categories', titleField: 'name_en', listCols: 'id, slug, name_en, sort_order, updated_at',
-    search: ['name_en'],
-    fields: { name_en: T(80, true), slug: { t: 'slug' }, sort_order: I },
+    table: 'help_categories', titleField: 'name_en', titlePair: ['name_vi', 'name_en'],
+    listCols: 'id, slug, name_vi, name_en, sort_order, updated_at',
+    search: ['name_en', 'name_vi'],
+    fields: { name_vi: T(80), name_en: T(80), slug: { t: 'slug' }, sort_order: I },
   },
 };
 
 async function coerce(env, ent, body, existing) {
   const out = {};
+  // A title is needed in at least one language (checked first so the error points at the title).
+  if (ent.titlePair) {
+    const filled = (k) => String(Object.prototype.hasOwnProperty.call(body, k) ? (body[k] ?? '') : (existing?.[k] ?? '')).trim();
+    if (!ent.titlePair.some(filled)) fail(400, 'field_required', { field: ent.titlePair[0] });
+  }
   for (const [name, f] of Object.entries(ent.fields)) {
     const has = Object.prototype.hasOwnProperty.call(body, name);
     if (!has && existing) continue;
@@ -284,7 +289,10 @@ async function coerce(env, ent, body, existing) {
       case 'bool': out[name] = v === true || v === 1 || v === '1' || v === 'true' ? 1 : 0; break;
       case 'date': out[name] = optDate(v, name); break;
       case 'slug': {
-        const s = slugify(v || body[ent.titleField] || existing?.[ent.titleField] || '');
+        const titles = [...(ent.titlePair || [ent.titleField])].reverse(); // English title first for readable URLs
+        const source = v || titles.map((k) => body[k]).find((x) => typeof x === 'string' && x.trim())
+          || titles.map((k) => existing?.[k]).find(Boolean) || '';
+        const s = slugify(source);
         if (!s) fail(400, 'field_required', { field: 'slug' });
         out[name] = s; break;
       }
@@ -347,7 +355,7 @@ export async function adminGet({ env, auth, params }) {
   const ent = entity(params.entity);
   const row = await env.DB.prepare(`SELECT * FROM ${ent.table} WHERE id = ?`).bind(Number(params.id)).first();
   if (!row) fail(404, 'not_found');
-  return json({ item: englishOnly(ent.table === 'games' ? parseGame(row) : row) });
+  return json({ item: ent.table === 'games' ? parseGame(row) : row });
 }
 
 function constraintError(e) {
@@ -408,7 +416,7 @@ export async function adminOptions({ env, auth }) {
   requireRole(auth, 'support');
   const [games, cats] = await env.DB.batch([
     env.DB.prepare('SELECT id, title, status FROM games ORDER BY title'),
-    env.DB.prepare('SELECT id, name_en FROM help_categories ORDER BY sort_order'),
+    env.DB.prepare('SELECT id, name_en, name_vi FROM help_categories ORDER BY sort_order'),
   ]);
   return json({ games: games.results, help_categories: cats.results });
 }

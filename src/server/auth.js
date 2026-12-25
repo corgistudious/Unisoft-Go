@@ -58,7 +58,8 @@ export async function loadAuth(env, request) {
     await env.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(id).run();
     return null;
   }
-  if (row.status === 'suspended') return null;
+  // Only active staff accounts have sessions that count (the website has no player accounts).
+  if (row.status !== 'active' || !row.role) return null;
   // Touch at most every 5 minutes to save D1 writes.
   if (now - Date.parse(row.last_seen_at) > 5 * 60 * 1000) {
     await env.DB.prepare('UPDATE sessions SET last_seen_at = ? WHERE id = ?').bind(nowIso(now), id).run();

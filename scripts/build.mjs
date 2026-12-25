@@ -1,8 +1,9 @@
+import { fileURLToPath } from 'node:url';
 // Build: copy public/ → dist/, add locales from src/locales, and pin the inline theme script's CSP hash.
 import { cpSync, mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = `${root}dist`;
 rmSync(dist, { recursive: true, force: true });
 cpSync(`${root}public`, dist, { recursive: true });

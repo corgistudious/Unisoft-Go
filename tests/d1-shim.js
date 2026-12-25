@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // Minimal Cloudflare D1 API over Node's built-in SQLite, for tests only.
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -33,7 +34,7 @@ export class D1Shim {
 
 export function freshDb() {
   const d1 = new D1Shim();
-  const dir = new URL('../migrations/', import.meta.url).pathname;
+  const dir = fileURLToPath(new URL('../migrations/', import.meta.url));
   for (const f of readdirSync(dir).filter((f) => /^\d+_.*\.sql$/.test(f)).sort()) d1.db.exec(readFileSync(join(dir, f), 'utf8'));
   return d1;
 }

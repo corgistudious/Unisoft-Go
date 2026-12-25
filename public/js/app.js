@@ -1,7 +1,7 @@
-import { loadStrings, t } from './i18n.js';
-import { html, raw, ic, api, modal, toast, errorText, setReauthHandler, field, esc } from './ui.js';
+import { setLocale, t, lang, pick, resolveLocale } from './i18n.js';
+import { html, raw, ic, api, modal, toast, errorText, setReauthHandler, field, esc, withFlag } from './ui.js';
 import * as pub from './pages/public.js';
-import * as acct from './pages/account.js';
+import * as staffAuth from './pages/staff-auth.js';
 
 export const state = { user: undefined, settings: {}, homeCache: null, site: { mode: 'public', public_url: 'https://unisoftgo.com', admin_url: 'https://admin.unisoftgo.com' } };
 export const isAdminHost = () => state.site.mode === 'admin';
@@ -25,22 +25,18 @@ const ROUTES = [
   [/^\/faq\/?$/, pub.faq, 'help'],
   [/^\/support\/?$/, pub.support, 'help'],
   [/^\/(about|contact|privacy|terms|data-deletion)\/?$/, pub.staticPage, ''],
-  [/^\/register\/?$/, acct.register, 'account'],
-  [/^\/login\/?$/, acct.login, 'account'],
-  [/^\/forgot-password\/?$/, acct.forgot, 'account'],
-  [/^\/recover\/?$/, acct.recover, 'account'],
-  [/^\/account\/?$/, acct.overview, 'account'],
-  [/^\/account\/settings\/?$/, acct.settings, 'account'],
-  [/^\/account\/security\/?$/, acct.security, 'account'],
-  [/^\/account\/tickets\/?$/, acct.tickets, 'account'],
-  [/^\/account\/tickets\/new\/?$/, acct.newTicket, 'account'],
-  [/^\/account\/tickets\/(T-[A-Z0-9]+)\/?$/, acct.ticketDetail, 'account'],
+];
+// Local development (SITE_MODE=all) serves the staff panel under /admin as well.
+const DEV_ADMIN_ROUTES = [
+  [/^\/admin\/login\/?$/, staffAuth.login, 'admin'],
+  [/^\/admin\/setup\/?$/, staffAuth.setup, 'admin'],
   [/^\/admin(\/.*)?$/, loadAdmin, 'admin'],
 ];
 
 // admin.unisoftgo.com: the whole host is the staff panel (paths have no /admin prefix).
 const ADMIN_HOST_ROUTES = [
-  [/^\/login\/?$/, acct.login, 'admin'],
+  [/^\/login\/?$/, staffAuth.login, 'admin'],
+  [/^\/setup\/?$/, staffAuth.setup, 'admin'],
   [/^\/.*$/, loadAdmin, 'admin'],
 ];
 
@@ -49,7 +45,7 @@ const NAV_MAIN = [
   ['/games', 'gamepad', 'nav.games'],
   ['/giftcodes', 'gift', 'nav.giftcodes'],
   ['/news', 'news', 'nav.news'],
-  ['/account', 'user', 'nav.account'],
+  ['/help', 'lifebuoy', 'nav.help_short'],
 ];
 const NAV_DESKTOP = [['/', 'nav.home'], ['/games', 'nav.games'], ['/news', 'nav.news'], ['/events', 'nav.events'], ['/giftcodes', 'nav.giftcodes'], ['/help', 'nav.help']];
 
@@ -71,7 +67,8 @@ async function render() {
     return;
   }
   let match = null;
-  for (const [re, page, section] of (isAdminHost() ? ADMIN_HOST_ROUTES : ROUTES)) {
+  const table = isAdminHost() ? ADMIN_HOST_ROUTES : state.site.mode === 'all' ? [...ROUTES, ...DEV_ADMIN_ROUTES] : ROUTES;
+  for (const [re, page, section] of table) {
     const m = pathname.match(re);
     if (m) { match = { page, section, params: m.slice(1) }; break; }
   }
@@ -119,13 +116,18 @@ function isActive(href) {
   return href === '/' ? p === '/' : p === href || p.startsWith(href + '/');
 }
 
+// VI / EN switch (two buttons; the active one is marked with aria-pressed).
+const langSwitch = (cls = '') => html`<div class="lang-switch ${cls}" role="group" aria-label="${t('common.language')}">
+  ${['vi', 'en'].map((l) => html`<button type="button" data-lang="${l}" aria-pressed="${lang() === l}" lang="${l}" title="${l === 'vi' ? 'Tiếng Việt' : 'English'}">${l.toUpperCase()}</button>`)}</div>`;
+
 function renderAdminChrome() {
   const dark = document.documentElement.dataset.theme === 'dark';
   const u = state.user;
   document.getElementById('site-header').innerHTML = html`<div class="header-inner container wide">
-    <a class="brand" href="/" data-link aria-label="${t('nav.admin')}">${LOGO()}<span class="admin-chip">${ic('shield', { size: 14 })} Admin</span></a>
+    <a class="brand" href="${isAdminHost() ? '/' : '/admin'}" data-link aria-label="${t('nav.admin')}">${LOGO()}<span class="admin-chip">${ic('shield', { size: 14 })}<span class="chip-text">Admin</span></span></a>
     <div class="header-actions">
-      <a class="btn btn-ghost btn-sm hide-sm" href="${state.site.public_url}" target="_blank" rel="noopener">${ic('external', { size: 16 })} ${t('admin.view_site')}</a>
+      <a class="btn btn-ghost btn-sm hide-sm" href="${isAdminHost() ? state.site.public_url : '/'}" target="_blank" rel="noopener">${ic('external', { size: 16 })} ${t('admin.view_site')}</a>
+      ${langSwitch()}
       <button type="button" class="icon-btn" data-theme-toggle aria-label="${dark ? t('common.light_mode') : t('common.dark_mode')}">${ic(dark ? 'sun' : 'moon')}</button>
       ${u ? html`<button type="button" class="icon-btn icon-btn-solid" data-logout aria-label="${t('nav.logout')}" title="${t('nav.logout')}">${ic('logout')}</button>` : ''}
     </div></div>`;
@@ -135,7 +137,7 @@ function renderAdminChrome() {
 }
 
 function renderChrome() {
-  if (isAdminHost()) return renderAdminChrome();
+  if (isAdminHost() || currentSection === 'admin') return renderAdminChrome();
   const header = document.getElementById('site-header');
   const dark = document.documentElement.dataset.theme === 'dark';
   header.innerHTML = html`<div class="header-inner container">
@@ -145,8 +147,9 @@ function renderChrome() {
     </nav>
     <div class="header-actions">
       <button type="button" class="icon-btn" data-search aria-label="${t('common.search')}">${ic('search')}</button>
+      ${langSwitch()}
       <button type="button" class="icon-btn hide-xs" data-theme-toggle aria-label="${dark ? t('common.light_mode') : t('common.dark_mode')}">${ic(dark ? 'sun' : 'moon')}</button>
-      <button type="button" class="icon-btn icon-btn-solid" data-drawer aria-label="${t('nav.menu')}" aria-expanded="false" aria-controls="drawer">${ic(state.user ? 'user' : 'menu')}</button>
+      <button type="button" class="icon-btn icon-btn-solid" data-drawer aria-label="${t('nav.menu')}" aria-expanded="false" aria-controls="drawer">${ic('menu')}</button>
     </div>
   </div>`;
 
@@ -172,7 +175,7 @@ function footer() {
         <a class="brand foot-brand" href="/" data-link aria-label="${t('nav.home_aria')}">${LOGO()}</a>
         <div class="foot-copy">
           <h3>${t('footer.about_title')}</h3>
-          <p>${t('footer.about_text')}</p>
+          <p>${withFlag(t('footer.about_text'))}</p>
         </div>
         <div class="foot-copy foot-play">
           <h3>${t('footer.play_title')}</h3>
@@ -194,25 +197,21 @@ function footer() {
 }
 
 function drawer() {
-  const u = state.user;
   const dark = document.documentElement.dataset.theme === 'dark';
   const link = (href, iconName, key) => html`<a href="${href}" data-link class="drawer-link">${ic(iconName, { size: 20 })}<span>${t(key)}</span>${ic('chevronRight', { size: 18, cls: 'chev' })}</a>`;
   return html`<div class="drawer-panel glass" role="dialog" aria-modal="true" aria-label="${t('nav.menu')}">
     <div class="drawer-head">${LOGO('sm')}<button type="button" class="icon-btn sm" data-drawer-close aria-label="${t('common.close')}">${ic('x', { size: 18 })}</button></div>
-    ${u ? html`<div class="drawer-user card"><div class="avatar">${(u.display_name || '?').slice(0, 1).toUpperCase()}</div>
-        <div><strong>${u.display_name}</strong><span class="muted">UID ${u.uid}</span></div></div>`
-      : html`<div class="drawer-auth"><a class="btn btn-primary" href="/login" data-link>${t('nav.login')}</a><a class="btn btn-ghost" href="/register" data-link>${t('nav.register')}</a></div>`}
     <nav class="drawer-nav" aria-label="${t('nav.secondary')}">
-      ${u ? html`<p class="drawer-label">${t('nav.my_account')}</p>${link('/account', 'user', 'nav.account_overview')}${link('/account/security', 'shield', 'nav.security')}${link('/account/tickets', 'ticket', 'nav.tickets')}${link('/account/settings', 'settings', 'nav.settings')}
-        ${u.role ? html`<a href="${state.site.mode === 'all' ? '/admin' : state.site.admin_url}" ${raw(state.site.mode === 'all' ? 'data-link' : 'target="_blank" rel="noopener"')} class="drawer-link">${ic('dashboard', { size: 20 })}<span>${t('nav.admin')}</span>${ic('external', { size: 16, cls: 'chev' })}</a>` : ''}` : ''}
       <p class="drawer-label">${t('nav.explore')}</p>
-      ${link('/events', 'calendar', 'nav.events')}${link('/giftcodes', 'gift', 'nav.giftcodes')}${link('/help', 'lifebuoy', 'nav.help')}${link('/support', 'ticket', 'nav.support')}${link('/faq', 'help', 'nav.faq')}
+      ${link('/games', 'gamepad', 'nav.games')}${link('/news', 'news', 'nav.news')}${link('/events', 'calendar', 'nav.events')}${link('/giftcodes', 'gift', 'nav.giftcodes')}
+      <p class="drawer-label">${t('footer.support')}</p>
+      ${link('/help', 'lifebuoy', 'nav.help')}${link('/support', 'ticket', 'nav.support')}${link('/faq', 'help', 'nav.faq')}
       <p class="drawer-label">${t('nav.company')}</p>
       ${link('/about', 'info', 'nav.about')}${link('/contact', 'mail', 'nav.contact')}
     </nav>
     <div class="drawer-foot">
+      <div class="drawer-lang"><span class="muted small">${t('common.language')}</span>${langSwitch()}</div>
       <button type="button" class="btn btn-ghost" data-theme-toggle>${ic(dark ? 'sun' : 'moon', { size: 18 })} ${dark ? t('common.light_mode') : t('common.dark_mode')}</button>
-      ${u ? html`<button type="button" class="btn btn-ghost" data-logout>${ic('logout', { size: 18 })} ${t('nav.logout')}</button>` : ''}
     </div>
   </div>`;
 }
@@ -249,7 +248,7 @@ async function openSearch() {
           const [g, h] = await Promise.all([api(`games?q=${encodeURIComponent(q)}&per=6`), api(`help?q=${encodeURIComponent(q)}`)]);
           const items = [
             ...g.items.map((x) => html`<a class="result" href="/games/${x.slug}" data-link>${ic('gamepad', { size: 18 })}<span>${x.title}</span></a>`),
-            ...h.items.slice(0, 6).map((x) => html`<a class="result" href="/help/${x.slug}" data-link>${ic('help', { size: 18 })}<span>${x.title_en}</span></a>`),
+            ...h.items.slice(0, 6).map((x) => html`<a class="result" href="/help/${x.slug}" data-link>${ic('help', { size: 18 })}<span>${pick(x, 'title')}</span></a>`),
           ];
           out.innerHTML = items.length ? html`${items}` : html`<p class="muted">${t('search.none')}</p>`;
         } catch (e) { out.innerHTML = html`<p class="muted">${errorText(e)}</p>`; }
@@ -290,7 +289,7 @@ export async function logout() {
   try { await api('auth/logout', { method: 'POST' }); } catch { /* ignore */ }
   state.user = null;
   toast(t('auth.logged_out'), 'success');
-  navigate(isAdminHost() ? '/login' : '/');
+  navigate(isAdminHost() ? '/login' : '/admin/login');
 }
 
 // ───────────── Theme ─────────────
@@ -324,6 +323,8 @@ function wireGlobal() {
     if (e.target.closest('[data-drawer]')) { openDrawer(); return; }
     if (e.target.closest('[data-drawer-close]') || e.target.id === 'drawer') { closeDrawer(); return; }
     if (e.target.closest('[data-logout]')) { logout(); return; }
+    const lb = e.target.closest('[data-lang]');
+    if (lb) { changeLanguage(lb.dataset.lang); return; }
     if (e.target.closest('[data-reload]')) { location.reload(); return; }
     const pw = e.target.closest('[data-pw-toggle]');
     if (pw) {
@@ -338,13 +339,40 @@ function wireGlobal() {
   window.addEventListener('popstate', render);
 }
 
+// ───────────── Language ─────────────
+// Website: English by default. Admin panel: Vietnamese by default. Each remembers its own choice.
+const usesAdminLang = () => isAdminHost() || (state.site.mode === 'all' && /^\/admin(\/|$)/.test(location.pathname));
+const langKey = () => (usesAdminLang() ? 'usg.admin_lang' : 'usg.lang');
+const loadLocale = async (l) => (await fetch(`/locales/${l}.json`)).json();
+
+function applyDocumentLanguage() {
+  document.documentElement.lang = lang();
+  const skip = document.querySelector('.skip-link');
+  if (skip) skip.textContent = t('common.skip');
+  if (!isAdminHost()) {
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t('meta.description'));
+  }
+}
+
+async function changeLanguage(next) {
+  const l = await setLocale(resolveLocale(next), loadLocale);
+  try { localStorage.setItem(langKey(), l); } catch { /* private mode */ }
+  applyDocumentLanguage();
+  await render();
+}
+
 async function boot() {
   initTheme();
-  await loadStrings(async () => (await fetch('/locales/en.json')).json());
   wireGlobal();
-  const [, settings] = await Promise.all([refreshUser(), api('settings').catch(() => ({ settings: {} }))]);
+  const settings = await api('settings').catch(() => ({ settings: {} }));
   state.settings = settings.settings || {};
   if (settings.site) state.site = settings.site;
+  let saved = null;
+  try { saved = localStorage.getItem(langKey()); } catch { /* ignore */ }
+  await setLocale(resolveLocale(saved, usesAdminLang() ? 'vi' : 'en'), loadLocale);
+  applyDocumentLanguage();
+  // Only the staff panel has sign-in; the public website never asks who you are.
+  if (state.site.mode === 'public') state.user = null; else await refreshUser();
   if (isAdminHost()) document.title = 'UniSoftGo Admin';
   await render();
   document.documentElement.classList.add('ready');

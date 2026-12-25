@@ -35,10 +35,12 @@ Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git
 Do **not** set `INSECURE_COOKIES` in Cloudflare.
 
 ## 5. First Owner
-1. Open `https://unisoftgo.com/register` and create your website account.
-2. Open `https://admin.unisoftgo.com` → sign in with the same username/password → *First-time Owner setup* → enter `OWNER_BOOTSTRAP_TOKEN`.
+The website has no public sign-up; the Owner account is created once on the admin domain.
+1. Open `https://admin.unisoftgo.com/setup` (or the *Thiết lập lần đầu* link on the sign-in page).
+2. Enter `OWNER_BOOTSTRAP_TOKEN`, your display name, a username and a password → **Tạo tài khoản Chủ sở hữu**. This only works while no Owner exists.
 3. Remove the `OWNER_BOOTSTRAP_TOKEN` secret and redeploy.
-4. Admin → Website settings: set the official Fanpage URL, support email, address (when confirmed). Admin → Games / News / Events / Gift codes: add your real content.
+4. Staff: Admin → *Tài khoản nhân viên* → add each staff member with a temporary password and a role; they change it under *Tài khoản của tôi*. A forgotten staff password is reset by the Owner/Admin there.
+5. Admin → Website settings: set the official Fanpage URL, support email, address (when confirmed). Admin → Games / News / Events / Gift codes: add your real content.
 
 ## 6. Custom domain: unisoftgo.com
 1. Add `unisoftgo.com` as a site in Cloudflare (Free plan) and switch the registrar's nameservers to the two Cloudflare nameservers shown.
@@ -54,9 +56,9 @@ The admin panel is a **separate site on its own domain that manages the same web
 
 1. Same Pages project → **Custom domains** → *Set up a custom domain* → `admin.unisoftgo.com`.
 2. Nothing else to configure: the server detects the host name.
-   - `unisoftgo.com` → public site only. Every `/api/admin/*` endpoint answers **404** there, even for staff, and `unisoftgo.com/admin/...` links redirect to `admin.unisoftgo.com/...`.
-   - `admin.unisoftgo.com` → staff panel only (sign-in + admin API). Public pages and player APIs answer 404; players who sign in see *No access*.
-3. Staff sign in on the admin domain separately: session cookies use the `__Host-` prefix, so a session on `unisoftgo.com` is not valid on `admin.unisoftgo.com` and vice versa.
+   - `unisoftgo.com` → public site only, no sign-in. Every `/api/admin/*` and `/api/auth/*` endpoint answers **404** there, and `unisoftgo.com/admin/...` links redirect to `admin.unisoftgo.com/...`.
+   - `admin.unisoftgo.com` → staff panel only (staff sign-in + admin API). Public content APIs answer 404 there. Only accounts with a staff role can sign in.
+3. Session cookies use the `__Host-` prefix and only exist on `admin.unisoftgo.com`; the public website sets no cookies.
 4. The admin domain sends `X-Robots-Tag: noindex` and `Cache-Control: no-store`.
 5. Optional hardening (Free plan): Cloudflare **Zero Trust → Access** → add a self-hosted application for `admin.unisoftgo.com` (up to 50 users free) so only staff email addresses can even reach the login page.
 

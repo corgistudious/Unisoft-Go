@@ -1,14 +1,12 @@
 import { json, HttpError } from './util.js';
 import { loadAuth } from './auth.js';
 import * as account from './account.js';
-import * as recovery from './recovery.js';
 import * as content from './content.js';
-import * as tickets from './tickets.js';
 import * as admin from './admin.js';
 
 // ───────────── Site mode ─────────────
 // One codebase + one D1 database, served on two hostnames:
-//   unisoftgo.com        → 'public' : player website; every admin/* endpoint is disabled.
+//   unisoftgo.com        → 'public' : publisher information website (no sign-in); admin/* and auth/* are disabled.
 //   admin.unisoftgo.com  → 'admin'  : staff panel only; just sign-in/session endpoints + admin/*.
 // 'all' (both) is only for local development/tests and must be set explicitly via SITE_MODE.
 export const DEFAULT_PUBLIC_URL = 'https://unisoftgo.com';
@@ -31,7 +29,7 @@ export function siteInfo(url, env = {}) {
 function routeAllowed(mode, method, pattern) {
   if (mode === 'all') return true;
   const isAdmin = pattern.startsWith('admin/');
-  if (mode === 'public') return !isAdmin;
+  if (mode === 'public') return !isAdmin && !pattern.startsWith('auth/');
   return isAdmin || ADMIN_HOST_ALLOWED.has(`${method === 'HEAD' ? 'GET' : method} ${pattern}`);
 }
 
@@ -50,46 +48,23 @@ const ROUTES = [
   ['GET', 'help', content.listHelp],
   ['GET', 'help/:slug', content.getHelp],
 
-  ['POST', 'auth/register', account.register],
+  // Staff sign-in for the admin panel only (there are no player accounts on the website).
   ['POST', 'auth/login', account.login],
   ['POST', 'auth/logout', account.logout],
   ['POST', 'auth/reauth', account.reauth],
   ['GET', 'auth/me', account.me],
 
-  ['PUT', 'account/profile', account.updateProfile],
-  ['POST', 'account/password', account.changePassword],
-  ['POST', 'account/secondary-password', account.setSecondaryPassword],
-  ['GET', 'account/sessions', account.listSessions],
-  ['POST', 'account/sessions/logout-others', account.logoutOthers],
-  ['POST', 'account/deletion', account.requestDeletion],
-  ['DELETE', 'account/deletion', account.cancelDeletion],
-
-  ['POST', 'recovery/request', recovery.createRequest],
-  ['POST', 'recovery/complete', recovery.completeRecovery],
-
-  ['GET', 'tickets', tickets.myTickets],
-  ['POST', 'tickets', tickets.createTicket],
-  ['GET', 'tickets/:ref', tickets.getMyTicket],
-  ['POST', 'tickets/:ref/messages', tickets.replyMyTicket],
-  ['POST', 'tickets/:ref/close', tickets.closeMyTicket],
-
   ['POST', 'admin/bootstrap', admin.bootstrapOwner],
   ['GET', 'admin/dashboard', admin.dashboard],
   ['GET', 'admin/options', content.adminOptions],
-  ['GET', 'admin/users', admin.listUsers],
-  ['POST', 'admin/users/:uid/status', admin.setUserStatus],
-  ['DELETE', 'admin/users/:uid', admin.deleteUser],
+  ['POST', 'admin/me/password', account.changePassword],
   ['GET', 'admin/staff', admin.listStaff],
+  ['POST', 'admin/staff', admin.createStaff],
   ['POST', 'admin/staff/:uid', admin.setRole],
+  ['POST', 'admin/staff/:uid/password', admin.resetStaffPassword],
   ['GET', 'admin/audit', admin.listAudit],
   ['GET', 'admin/settings', admin.getSettings],
   ['PUT', 'admin/settings', admin.saveSettings],
-  ['GET', 'admin/tickets', tickets.staffList],
-  ['GET', 'admin/tickets/:ref', tickets.staffGet],
-  ['POST', 'admin/tickets/:ref', tickets.staffUpdate],
-  ['GET', 'admin/recovery', recovery.adminList],
-  ['POST', 'admin/recovery/:id/status', recovery.adminUpdateStatus],
-  ['POST', 'admin/recovery/:id/issue-code', recovery.adminIssueCode],
   ['GET', 'admin/content/:entity', content.adminList],
   ['POST', 'admin/content/:entity', content.adminCreate],
   ['GET', 'admin/content/:entity/:id', content.adminGet],
